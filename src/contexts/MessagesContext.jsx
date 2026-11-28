@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { initialConversations } from '../utils/mockMessages';
+import { LIMITS } from '../utils/limits';
 
 const STORAGE_KEY = 'todomart.messages';
-export const MAX_MESSAGE_LENGTH = 1000;
+export const MAX_MESSAGE_LENGTH = LIMITS.message;
 
 // Sin proveedor, el contexto responde vacío (así los componentes no fallan en pruebas aisladas)
 const MessagesContext = createContext({

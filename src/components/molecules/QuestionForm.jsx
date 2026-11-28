@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Box, Button } from '@mui/material';
 import TextInput, { FIELD_HEIGHT } from '../atoms/TextInput';
+import { LIMITS } from '../../utils/limits';
 
 /** Campo "Escribe tu pregunta…" + botón Enviar. onSubmit(texto). */
 export default function QuestionForm({ onSubmit }) {
@@ -23,7 +24,7 @@ export default function QuestionForm({ onSubmit }) {
         value={text}
         onChange={(e) => { setText(e.target.value); setError(''); }}
         error={error}
-        slotProps={{ htmlInput: { 'aria-label': 'Escribe tu pregunta', maxLength: 300 } }}
+        slotProps={{ htmlInput: { 'aria-label': 'Escribe tu pregunta', maxLength: LIMITS.question } }}
       />
       <Button
         type="submit"

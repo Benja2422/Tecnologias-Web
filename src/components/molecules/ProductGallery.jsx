@@ -1,4 +1,4 @@
-import { Box, ButtonBase } from '@mui/material';
+import { Box, ButtonBase, Tooltip } from '@mui/material';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import { colors } from '../../utils/theme';
 
@@ -32,8 +32,8 @@ export default function ProductGallery({ images, activeId, onSelect, placeholder
           {images.map((img) => {
             const selected = img.id === active?.id;
             return (
+              <Tooltip key={img.id} title={img.alt || 'Ver imagen'} enterDelay={300}>
               <ButtonBase
-                key={img.id}
                 onClick={() => onSelect(img.id)}
                 aria-label={img.alt}
                 aria-pressed={selected}
@@ -46,6 +46,7 @@ export default function ProductGallery({ images, activeId, onSelect, placeholder
               >
                 <Box component="img" src={img.src} alt="" sx={{ width: '100%', height: '100%', objectFit: 'contain' }} />
               </ButtonBase>
+              </Tooltip>
             );
           })}
         </Box>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, IconButton, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import TextInput from '../atoms/TextInput';
 import AddButton from '../atoms/AddButton';
@@ -7,6 +7,7 @@ import Badge from '../atoms/Badge';
 import FormField from './FormField';
 import ConfirmDialog from './ConfirmDialog';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 /**
  * Lista editable de valores (correos, teléfonos).
@@ -83,13 +84,13 @@ export default function ItemListInput({
               <Box sx={{ display: 'flex', color: colors.muted }}>{icon}</Box>
               <Typography sx={{ flex: 1, fontSize: 15 }} noWrap>{item}</Typography>
               {markFirstAsPrimary && index === 0 && <Badge>Principal</Badge>}
-              <IconButton
+              <TooltipIconButton
                 size="small"
                 aria-label={`Quitar ${item}`}
                 onClick={(e) => { e.stopPropagation(); setToRemove(index); }}
               >
                 <CloseIcon fontSize="small" />
-              </IconButton>
+              </TooltipIconButton>
             </Box>
           ))}
         </Box>

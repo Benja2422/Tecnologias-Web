@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Box, Button, Dialog, IconButton, Typography } from '@mui/material';
+import { Box, Button, Dialog, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import StarRatingInput from '../molecules/StarRatingInput';
 import TextInput from '../atoms/TextInput';
 import { MAX_COMMENT_LENGTH } from '../../contexts/ReviewsContext';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const buttonBase = { height: 42, px: 3, borderRadius: '8px', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, textTransform: 'none' };
 
@@ -30,7 +31,7 @@ export default function ReviewDialog({ item, onSubmit, onClose }) {
           <Typography id="review-title" component="h2" sx={{ fontSize: 22, fontWeight: 600, color: colors.text }}>Escribe tu opinión</Typography>
           <Typography sx={{ mt: 0.5, fontSize: 13, color: colors.muted }}>Cuéntanos cómo fue tu experiencia con este {noun}.</Typography>
         </Box>
-        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ color: colors.text, mt: 0.5 }}><CloseIcon /></IconButton>
+        <TooltipIconButton onClick={onClose} aria-label="Cerrar" sx={{ color: colors.text, mt: 0.5 }}><CloseIcon /></TooltipIconButton>
       </Box>
 
       <Box sx={{ px: 3.5, py: 3, display: 'grid', gap: 3 }}>

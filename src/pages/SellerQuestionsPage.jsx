@@ -12,6 +12,7 @@ import { useModeration } from '../contexts/ModerationContext';
 import { norm, paginate, timeAgo } from '../utils/seller';
 import { card } from '../utils/sellerStyles';
 import { colors } from '../utils/theme';
+import { LIMITS } from '../utils/limits';
 
 const PAGE_SIZE = 4;
 const OVERDUE_HOURS = 48; // umbral crítico del enunciado para preguntas sin réplica
@@ -77,7 +78,7 @@ export default function SellerQuestionsPage() {
               label: 'Responder públicamente en TodoMart:',
               placeholder: 'Escribe tu respuesta clara, técnica y profesional aquí...',
               note: '* Esta respuesta será visible para todos los compradores en la tienda.',
-              max: 500,
+              max: LIMITS.answer,
               actions: [{ label: 'Publicar respuesta', requireText: 'Escribe una respuesta antes de publicarla.', onClick: (text) => publish(q, text) }],
             }}
             resolved={q.answer && { title: 'Tu respuesta pública:', text: q.answer.text }}

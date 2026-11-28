@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { Alert, Box, Button, IconButton, Snackbar, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Snackbar, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
@@ -19,6 +19,7 @@ import { ageLabel, categoryLabel, categoryPathLabel, categoryRootId, hasValidCat
 import { formatPrice } from '../utils/format';
 import { btnPrimary, iconBtn } from '../utils/sellerStyles';
 import { colors } from '../utils/theme';
+import TooltipIconButton from '../components/atoms/TooltipIconButton';
 
 const PAGE_SIZE = 10;
 const STATUS_TONE = { Activo: 'green', Inactivo: 'grey', Borrador: 'yellow', Suspendido: 'red' };
@@ -46,9 +47,9 @@ export default function SellerCatalogPage() {
   const outOfStock = items.filter((it) => itemStock(it) === 0).length;
 
   const confirmDelete = () => {
-    console.log('[Emprendedor] Retirar ítem del catálogo:', { itemId: deleting.id, sku: deleting.sku });
+    console.log('[Emprendedor] Eliminar ítem del catálogo:', { itemId: deleting.id, sku: deleting.sku });
     deleteItem(deleting.id);
-    setToast(`"${deleting.name}" se retiró del catálogo.`);
+    setToast(`"${deleting.name}" se eliminó del catálogo.`);
     setDeleting(null);
   };
 
@@ -82,8 +83,8 @@ export default function SellerCatalogPage() {
     {
       key: 'actions', header: 'Acciones', width: '100px', render: (it) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <IconButton aria-label={`Editar ${it.name}`} onClick={() => navigate(editPath(it))} sx={{ ...iconBtn, color: colors.ink }}><EditOutlinedIcon /></IconButton>
-          <IconButton aria-label={`Retirar ${it.name}`} onClick={() => setDeleting(it)} sx={{ ...iconBtn, color: colors.primary }}><DeleteOutlinedIcon /></IconButton>
+          <TooltipIconButton aria-label={`Editar ${it.name}`} onClick={() => navigate(editPath(it))} sx={{ ...iconBtn, color: colors.ink }}><EditOutlinedIcon /></TooltipIconButton>
+          <TooltipIconButton aria-label={`Eliminar ${it.name}`} onClick={() => setDeleting(it)} sx={{ ...iconBtn, color: colors.primary }}><DeleteOutlinedIcon /></TooltipIconButton>
         </Box>
       ),
     },
@@ -134,9 +135,9 @@ export default function SellerCatalogPage() {
 
       {deleting && (
         <ConfirmDialog
-          title={`¿Retirar ${deleting.kind === 'servicio' ? 'el servicio' : 'el producto'} del catálogo?`}
+          title={deleting.kind === 'servicio' ? 'Eliminar servicio' : 'Eliminar producto'}
           message={`"${deleting.name}" dejará de mostrarse en TodoMart y se quitará de tus ofertas. Las ventas anteriores se conservan en tu historial.`}
-          confirmLabel="Retirar"
+          confirmLabel="Eliminar"
           onConfirm={confirmDelete}
           onClose={() => setDeleting(null)}
         />

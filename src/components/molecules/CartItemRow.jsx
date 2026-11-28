@@ -1,10 +1,11 @@
-import { Box, IconButton, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import AppLink from '../atoms/AppLink';
 import QuantityStepper from './QuantityStepper';
 import { colors } from '../../utils/theme';
 import { formatPrice } from '../../utils/format';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 /** Línea del carrito: foto, nombre, detalle, precio unitario, cantidad, total y botón para quitar. */
 export default function CartItemRow({ line, onQuantityChange, onRemove }) {
@@ -43,9 +44,9 @@ export default function CartItemRow({ line, onQuantityChange, onRemove }) {
         {formatPrice(unitPrice * quantity)}
       </Typography>
 
-      <IconButton onClick={onRemove} aria-label={`Quitar ${name} del carrito`} sx={{ color: '#6B6B6B', justifySelf: 'end', gridColumn: { xs: 3, sm: 'auto' } }}>
+      <TooltipIconButton onClick={onRemove} aria-label={`Quitar ${name} del carrito`} sx={{ color: '#6B6B6B', justifySelf: 'end', gridColumn: { xs: 3, sm: 'auto' } }}>
         <HighlightOffOutlinedIcon sx={{ fontSize: 22 }} />
-      </IconButton>
+      </TooltipIconButton>
 
       <Typography sx={{ display: { xs: 'block', sm: 'none' }, gridColumn: '2 / 4', fontSize: 16, fontWeight: 700, color: colors.text }}>
         {formatPrice(unitPrice * quantity)}

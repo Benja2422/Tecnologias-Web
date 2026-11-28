@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Typography } from '@mui/material';
+import { Alert, Box, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import FormField from '../molecules/FormField';
 import PasswordField from '../molecules/PasswordField';
@@ -9,6 +9,7 @@ import SecondaryButton from '../atoms/SecondaryButton';
 import { ACCOUNT_TYPES } from '../../utils/constants';
 import { colors } from '../../utils/theme';
 import { formatRut, isValidRut, formatDate, isValidDate, isAdult, formatName, isValidName, isValidEmail, passwordError } from '../../utils/validators';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const full = { gridColumn: '1 / -1' };
 
@@ -90,7 +91,7 @@ export default function UserFormDialog({ user = null, onSave, onClose }) {
             {isCreate ? 'Completa los datos de la nueva cuenta' : `ID: ${user.id}`}
           </Typography>
         </Box>
-        <IconButton aria-label="Cerrar" onClick={onClose} disabled={saving} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></IconButton>
+        <TooltipIconButton aria-label="Cerrar" onClick={onClose} disabled={saving} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></TooltipIconButton>
       </DialogTitle>
 
       <DialogContent dividers sx={{ borderColor: '#EEF0F2' }}>

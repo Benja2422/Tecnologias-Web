@@ -1,8 +1,9 @@
-import { Box, Button, Dialog, IconButton, Typography } from '@mui/material';
+import { Box, Button, Dialog, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import RatingStars from '../atoms/RatingStars';
 import { formatPurchaseDate } from '../../utils/dates';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const label = { fontSize: 15, fontWeight: 600, color: colors.text };
 
@@ -19,7 +20,7 @@ export default function ReviewDetailDialog({ item, onClose }) {
           <Typography id="review-detail-title" component="h2" sx={{ fontSize: 22, fontWeight: 600, color: colors.text }}>Detalle de tu reseña</Typography>
           <Typography sx={{ mt: 0.5, fontSize: 13, color: colors.muted }}>Consulta la opinión que publicaste sobre este {noun}.</Typography>
         </Box>
-        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ color: colors.text, mt: 0.5 }}><CloseIcon /></IconButton>
+        <TooltipIconButton onClick={onClose} aria-label="Cerrar" sx={{ color: colors.text, mt: 0.5 }}><CloseIcon /></TooltipIconButton>
       </Box>
 
       <Box sx={{ px: 3.5, py: 3, display: 'grid', gap: 3 }}>

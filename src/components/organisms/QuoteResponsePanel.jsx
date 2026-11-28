@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Box, Button, IconButton, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import PictureAsPdfOutlinedIcon from '@mui/icons-material/PictureAsPdfOutlined';
@@ -10,8 +10,10 @@ import { formatWhen } from '../../utils/seller';
 import { formatPrice } from '../../utils/format';
 import { btnOutlined, btnPrimary } from '../../utils/sellerStyles';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
+import { LIMITS } from '../../utils/limits';
 
-const REPLY_MAX = 500;
+const REPLY_MAX = LIMITS.quoteReply;
 const MAX_PDF = 5 * 1024 * 1024;
 const caps = { fontSize: 11, fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase', color: '#4B5563' };
 const small = { fontSize: 11.5, color: '#9CA3AF' };
@@ -64,7 +66,7 @@ export default function QuoteResponsePanel({ quotation, onSend, onClose }) {
           <Typography sx={{ ...caps, color: colors.primary }}>{pending ? 'Respuesta a cotización' : 'Detalle de cotización'}</Typography>
           <Typography id="quote-panel-title" component="h2" sx={{ mt: 0.75, fontSize: 18, fontWeight: 700, color: colors.ink }}>#{quotation.id}</Typography>
         </Box>
-        <IconButton onClick={onClose} aria-label="Cerrar panel" sx={{ border: '1px solid #E5E7EB', width: 32, height: 32 }}><CloseIcon sx={{ fontSize: 18 }} /></IconButton>
+        <TooltipIconButton onClick={onClose} aria-label="Cerrar panel" sx={{ border: '1px solid #E5E7EB', width: 32, height: 32 }}><CloseIcon sx={{ fontSize: 18 }} /></TooltipIconButton>
       </Box>
 
       <Box sx={{ p: 2, bgcolor: '#F7F7F8', borderRadius: '8px', display: 'grid', gap: 1.5 }}>
@@ -141,7 +143,7 @@ export default function QuoteResponsePanel({ quotation, onSend, onClose }) {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1.25, border: '1px solid #E5E7EB', borderRadius: '8px' }}>
                 <PictureAsPdfOutlinedIcon aria-hidden sx={{ color: colors.primary }} />
                 <Typography sx={{ flex: 1, minWidth: 0, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</Typography>
-                <IconButton size="small" onClick={() => setFile(null)} aria-label="Quitar PDF"><CloseIcon sx={{ fontSize: 16 }} /></IconButton>
+                <TooltipIconButton size="small" onClick={() => setFile(null)} aria-label="Quitar PDF"><CloseIcon sx={{ fontSize: 16 }} /></TooltipIconButton>
               </Box>
             ) : (
               <Button fullWidth onClick={() => fileRef.current?.click()} startIcon={<FileUploadOutlinedIcon />} sx={{ height: 48, border: '1px dashed #9CA3AF', borderRadius: '8px', color: colors.ink, fontFamily: 'inherit', fontSize: 13, fontWeight: 600, '&:hover': { bgcolor: '#FAFAFA' } }}>Subir PDF de Condiciones</Button>

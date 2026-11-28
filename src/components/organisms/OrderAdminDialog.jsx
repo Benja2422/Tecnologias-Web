@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
@@ -13,6 +13,7 @@ import { ADMIN_ORDER_STATUSES, ORDER_STATUS_TONE } from '../../utils/ordersAdmin
 import { CARRIERS, formatWhen } from '../../utils/seller';
 import { formatPrice } from '../../utils/format';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const h3 = { fontSize: 13, fontWeight: 700, letterSpacing: '0.03em', textTransform: 'uppercase', color: '#6B7280', mb: 1 };
 const box = { border: '1px solid #E5E7EB', borderRadius: '8px', p: 2 };
@@ -61,7 +62,7 @@ export default function OrderAdminDialog({ row, onStatus, onShipping, onCancel, 
           </Box>
           <Typography component="span" sx={{ display: 'block', mt: 0.25, fontSize: 13, color: colors.muted }}>{formatWhen(row.createdAt)} · Tienda: {row.seller}</Typography>
         </Box>
-        <IconButton aria-label="Cerrar" onClick={onClose} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></IconButton>
+        <TooltipIconButton aria-label="Cerrar" onClick={onClose} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></TooltipIconButton>
       </DialogTitle>
 
       <DialogContent dividers sx={{ borderColor: '#EEF0F2', display: 'grid', gap: 2.5 }}>

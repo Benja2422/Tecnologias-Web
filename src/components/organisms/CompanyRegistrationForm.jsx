@@ -12,9 +12,10 @@ import SectionTitle from '../atoms/SectionTitle';
 import PrimaryButton from '../atoms/PrimaryButton';
 import { colors } from '../../utils/theme';
 import {
-  formatRut, isValidRut, isValidEmail, isValidPhone, normalizePhone,
+  formatRut, rutError, isRepeatedRut, REPEATED_RUT_MESSAGE, isValidEmail, isValidPhone, normalizePhone,
   isValidUrl, normalizeUrl, formatNationalPhone,
 } from '../../utils/validators';
+import { LIMITS } from '../../utils/limits';
 
 const INITIAL = {
   rut: '', businessName: '', businessActivity: '', website: '',
@@ -37,6 +38,13 @@ export default function CompanyRegistrationForm({
     if (errors[name]) setErrors((e) => ({ ...e, [name]: undefined }));
   };
 
+  // RUT con todos sus dígitos iguales (1.111.111-1 … 9.999.999-9): se avisa al tiro, sin esperar a enviar
+  const onRutChange = (raw) => {
+    const rut = formatRut(raw);
+    setField('rut', rut);
+    if (isRepeatedRut(rut)) setErrors((er) => ({ ...er, rut: REPEATED_RUT_MESSAGE }));
+  };
+
   const text = (name, transform = (v) => v) => ({
     value: values[name],
     onChange: (e) => setField(name, transform(e.target.value)),
@@ -45,7 +53,8 @@ export default function CompanyRegistrationForm({
 
   const validate = () => {
     const e = {};
-    if (!isValidRut(values.rut)) e.rut = 'Ingresa un RUT válido';
+    const rut = rutError(values.rut);
+    if (rut) e.rut = rut;
     if (!values.businessName.trim()) e.businessName = 'Ingresa el nombre o razón social';
     if (!values.businessActivity.trim()) e.businessActivity = 'Ingresa el giro comercial';
     if (values.website.trim() && !isValidUrl(values.website)) e.website = 'Ingresa una URL válida';
@@ -79,10 +88,10 @@ export default function CompanyRegistrationForm({
       <Stack spacing={2.5}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <FormField label="RUT de la empresa" htmlFor="companyRut">
-            <TextInput id="companyRut" placeholder="76.123.456-7" {...text('rut', formatRut)} />
+            <TextInput id="companyRut" placeholder="76.123.456-7" {...text('rut', formatRut)} onChange={(e) => onRutChange(e.target.value)} />
           </FormField>
           <FormField label="Nombre o razón social" htmlFor="businessName">
-            <TextInput id="businessName" placeholder="Ej. Mi Empresa SpA" {...text('businessName')} />
+            <TextInput id="businessName" placeholder="Ej. Mi Empresa SpA" {...text('businessName', (v) => v.slice(0, LIMITS.companyName))} />
           </FormField>
         </Stack>
 
@@ -90,7 +99,7 @@ export default function CompanyRegistrationForm({
           <TextInput
             id="businessActivity"
             placeholder="Ej. Venta de artículos para el hogar"
-            {...text('businessActivity')}
+            {...text('businessActivity', (v) => v.slice(0, LIMITS.companyActivity))}
           />
         </FormField>
 
@@ -99,7 +108,7 @@ export default function CompanyRegistrationForm({
             id="website"
             placeholder="https://www.miempresa.cl"
             inputProps={{ inputMode: 'url' }}
-            {...text('website')}
+            {...text('website', (v) => v.slice(0, LIMITS.website))}
           />
         </FormField>
 

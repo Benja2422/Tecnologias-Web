@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef } from 'react';
-import { Box, IconButton, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ContactAvatar from '../atoms/ContactAvatar';
 import MessageBubble from '../molecules/MessageBubble';
@@ -7,6 +7,7 @@ import { useModeration } from '../../contexts/ModerationContext';
 import MessageComposer from '../molecules/MessageComposer';
 import { colors } from '../../utils/theme';
 import { dayKey, formatDayLabel } from '../../utils/messageDates';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 /**
  * Conversación abierta: cabecera (volver, nombre, menú), mensajes agrupados por día y caja para escribir.
@@ -23,7 +24,7 @@ export default function ChatPanel({ conversation, onBack, onSend }) {
   return (
     <Box component="section" aria-label={`Conversación con ${name}`} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, height: '100%', bgcolor: '#fff' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: { xs: 1.5, md: 3 }, py: 1.75, borderBottom: '1px solid #EEE' }}>
-        <IconButton onClick={onBack} aria-label="Volver a la bandeja" sx={{ color: colors.text }}><ArrowBackIcon /></IconButton>
+        <TooltipIconButton onClick={onBack} aria-label="Volver a la bandeja" sx={{ color: colors.text }}><ArrowBackIcon /></TooltipIconButton>
         <ContactAvatar initials={initials} size={44} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h2" noWrap sx={{ fontSize: 16, fontWeight: 600, color: colors.text }}>{name}</Typography>

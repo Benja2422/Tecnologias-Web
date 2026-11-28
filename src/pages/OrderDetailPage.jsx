@@ -9,7 +9,7 @@ import { useCheckout } from '../contexts/CheckoutContext';
 import { useReviews } from '../contexts/ReviewsContext';
 import { getOrderStatus } from '../utils/orders';
 import { formatLongDate } from '../utils/dates';
-import { formatPrice } from '../utils/format';
+import { formatPrice, streetLine } from '../utils/format';
 import { currentUser } from '../utils/mockCatalog';
 import { mockProfile } from '../utils/mockProfile';
 import { colors } from '../utils/theme';
@@ -66,7 +66,7 @@ export default function OrderDetailPage() {
     notify(`${action}: función disponible pronto`);
   };
 
-  const addressText = address && `${address.street} ${address.number}, ${address.commune}, ${address.province}`;
+  const addressText = address && [streetLine(address), address.sector, address.commune, address.province].filter(Boolean).join(', ');
   const paymentText = payment.method === 'tarjeta' ? `Con Tarjeta ****${payment.last4}` : `Con transferencia bancaria${payment.code ? ` (${payment.code})` : ''}`;
 
   return (

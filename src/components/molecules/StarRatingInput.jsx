@@ -1,4 +1,4 @@
-import { Box, ButtonBase, Typography } from '@mui/material';
+import { Box, ButtonBase, Tooltip, Typography } from '@mui/material';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import { colors } from '../../utils/theme';
 
@@ -24,8 +24,8 @@ export default function StarRatingInput({ value, onChange, label = 'Calificació
         {[1, 2, 3, 4, 5].map((n) => {
           const filled = n <= value;
           return (
+            <Tooltip key={n} title={`${n} de 5 · ${LABELS[n - 1]}`} enterDelay={300}>
             <ButtonBase
-              key={n}
               id={`star-${n}`}
               role="radio"
               aria-checked={n === value}
@@ -41,6 +41,7 @@ export default function StarRatingInput({ value, onChange, label = 'Calificació
             >
               <StarRoundedIcon sx={{ fontSize: 26 }} />
             </ButtonBase>
+            </Tooltip>
           );
         })}
       </Box>

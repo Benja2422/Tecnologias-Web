@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { Box, ButtonBase, IconButton, Typography } from '@mui/material';
+import { Box, ButtonBase, Typography } from '@mui/material';
 import CloudUploadOutlinedIcon from '@mui/icons-material/CloudUploadOutlined';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const TYPES = ['image/png', 'image/jpeg'];
@@ -68,9 +69,9 @@ export default function ImageDropzone({ id, images, onChange, max = 5, title, hi
                   </Box>
                 )}
                 {i === 0 && <Box component="span" sx={{ position: 'absolute', left: 4, bottom: 4, px: 0.75, borderRadius: '4px', bgcolor: 'rgba(0,0,0,.65)', color: '#fff', fontSize: 10 }}>Portada</Box>}
-                <IconButton size="small" onClick={() => remove(i)} aria-label={`Quitar ${img.name}`} sx={{ position: 'absolute', top: 2, right: 2, width: 24, height: 24, bgcolor: 'rgba(255,255,255,.9)', '&:hover': { bgcolor: '#fff' } }}>
+                <TooltipIconButton size="small" onClick={() => remove(i)} aria-label={`Quitar ${img.name}`} sx={{ position: 'absolute', top: 2, right: 2, width: 24, height: 24, bgcolor: 'rgba(255,255,255,.9)', '&:hover': { bgcolor: '#fff' } }}>
                   <CloseIcon sx={{ fontSize: 14 }} />
-                </IconButton>
+                </TooltipIconButton>
               </Box>
             ))}
           </Box>

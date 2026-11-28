@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Typography } from '@mui/material';
+import { Alert, Box, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import FormField from '../molecules/FormField';
 import TextInput from '../atoms/TextInput';
@@ -8,6 +8,7 @@ import PrimaryButton from '../atoms/PrimaryButton';
 import SecondaryButton from '../atoms/SecondaryButton';
 import { childrenOf, flatten, nameTaken, subtreeIds } from '../../utils/categoryTree';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const ROOT = '__root__';
 const MAX_NAME = 60;
@@ -62,7 +63,7 @@ export default function CategoryFormDialog({ tree, typeLabel, category = null, p
               {isCreate ? `Nueva categoría del árbol de ${typeLabel}` : `ID: ${category.id}`}
             </Typography>
           </Box>
-          <IconButton aria-label="Cerrar" onClick={onClose} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></IconButton>
+          <TooltipIconButton aria-label="Cerrar" onClick={onClose} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></TooltipIconButton>
         </DialogTitle>
 
         <DialogContent dividers sx={{ borderColor: '#EEF0F2' }}>

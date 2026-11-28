@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Button, IconButton, Snackbar, Typography } from '@mui/material';
+import { Alert, Box, Button, Snackbar, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import SellerLayout from '../components/templates/SellerLayout';
@@ -11,6 +11,8 @@ import { REGION_NAMES, communesOf, normalizeProfile } from '../utils/seller';
 import { formatNationalPhone, formatRut, isValidChileanPhone, isValidEmail, isValidRut, isValidUrl } from '../utils/validators';
 import { btnOutlined, btnOutlinedRed, btnPrimary, card, iconBtn } from '../utils/sellerStyles';
 import { colors } from '../utils/theme';
+import { LIMITS } from '../utils/limits';
+import TooltipIconButton from '../components/atoms/TooltipIconButton';
 
 const MAX_PHONES = 4;
 const label = { display: 'block', mb: 1, fontSize: 14, fontWeight: 600, color: colors.ink };
@@ -50,7 +52,7 @@ function PhoneList({ idPrefix, phones, onChange, errors = [] }) {
             inputProps={{ inputMode: 'tel', 'aria-label': `Teléfono ${i + 1}` }}
           />
           {phones.length > 1 && (
-            <IconButton aria-label={`Quitar teléfono ${i + 1}`} onClick={() => onChange(phones.filter((_, j) => j !== i))} sx={{ ...iconBtn, width: 50, height: 50, color: colors.primary, flexShrink: 0 }}><DeleteOutlinedIcon /></IconButton>
+            <TooltipIconButton aria-label={`Quitar teléfono ${i + 1}`} onClick={() => onChange(phones.filter((_, j) => j !== i))} sx={{ ...iconBtn, width: 50, height: 50, color: colors.primary, flexShrink: 0 }}><DeleteOutlinedIcon /></TooltipIconButton>
           )}
         </Box>
       ))}
@@ -61,16 +63,19 @@ function PhoneList({ idPrefix, phones, onChange, errors = [] }) {
   );
 }
 
-/** Dirección: calle, número, región y comuna (de la división político-administrativa del sistema). */
+/** Dirección: calle, número (solo dígitos), depto, región y comuna (de la división político-administrativa del sistema). */
 function AddressFields({ idPrefix, value, onChange, errors = {} }) {
   const set = (k, v) => onChange({ ...value, [k]: v, ...(k === 'region' && { commune: '' }) });
   return (
     <>
       <Field id={`${idPrefix}-street`} title="Calle" required>
-        <TextInput id={`${idPrefix}-street`} value={value.street} onChange={(e) => set('street', e.target.value.slice(0, 80))} placeholder="Ej. Av. Matta" error={errors.street} />
+        <TextInput id={`${idPrefix}-street`} value={value.street} onChange={(e) => set('street', e.target.value.slice(0, LIMITS.street))} placeholder="Ej. Av. Matta" error={errors.street} />
       </Field>
       <Field id={`${idPrefix}-number`} title="Número" required>
-        <TextInput id={`${idPrefix}-number`} value={value.number} onChange={(e) => set('number', e.target.value.slice(0, 10))} placeholder="Ej. 1150" error={errors.number} />
+        <TextInput id={`${idPrefix}-number`} value={value.number} onChange={(e) => set('number', e.target.value.replace(/\D/g, '').slice(0, LIMITS.streetNumber))} placeholder="Ej. 1150" inputProps={{ inputMode: 'numeric' }} error={errors.number} />
+      </Field>
+      <Field id={`${idPrefix}-apartment`} title="Depto / Oficina" optional>
+        <TextInput id={`${idPrefix}-apartment`} value={value.apartment ?? ''} onChange={(e) => set('apartment', e.target.value.slice(0, LIMITS.apartment))} placeholder="Ej. Local 4, Oficina 302" />
       </Field>
       <Field id={`${idPrefix}-region`} title="Región" required>
         <SelectInput id={`${idPrefix}-region`} options={regionOptions} value={value.region} onChange={(e) => set('region', e.target.value)} placeholder="Selecciona una región" ariaLabel="Región" error={errors.region} />
@@ -157,7 +162,7 @@ export default function SellerProfilePage() {
         <Box sx={{ mt: 4, display: 'grid', gap: 3 }}>
           <Section title="Datos de la empresa" subtitle="Identifican a tu tienda en TodoMart.">
             <Field id="co-name" title="Nombre de la empresa" required>
-              <TextInput id="co-name" value={company.name} onChange={(e) => setCompany({ name: e.target.value.slice(0, 80) })} error={errors.companyName} />
+              <TextInput id="co-name" value={company.name} onChange={(e) => setCompany({ name: e.target.value.slice(0, LIMITS.companyName) })} error={errors.companyName} />
             </Field>
             <Field id="co-rut" title="RUT de la empresa" required>
               <TextInput id="co-rut" value={company.rut} onChange={(e) => setCompany({ rut: formatRut(e.target.value) })} placeholder="76.123.456-0" error={errors.companyRut} />
@@ -166,7 +171,7 @@ export default function SellerProfilePage() {
               <TextInput id="co-email" type="email" value={company.email} onChange={(e) => setCompany({ email: e.target.value.slice(0, 80) })} error={errors.companyEmail} />
             </Field>
             <Field id="co-web" title="Página web" optional>
-              <TextInput id="co-web" value={company.website} onChange={(e) => setCompany({ website: e.target.value.slice(0, 100) })} placeholder="www.miempresa.cl" error={errors.companyWebsite} />
+              <TextInput id="co-web" value={company.website} onChange={(e) => setCompany({ website: e.target.value.slice(0, LIMITS.website) })} placeholder="www.miempresa.cl" error={errors.companyWebsite} />
             </Field>
             <Field id="co-phone-0" title="Teléfonos de la empresa" required>
               <PhoneList idPrefix="co-phone" phones={company.phones} onChange={(phones) => setCompany({ phones })} errors={errors.companyPhones} />
@@ -192,7 +197,7 @@ export default function SellerProfilePage() {
                   </Box>
                   <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' } }}>
                     <Field id={`store-${i}-name`} title="Nombre del local" optional sx={{ gridColumn: '1 / -1' }}>
-                      <TextInput id={`store-${i}-name`} value={store.name} onChange={(e) => setStore(store.id, { name: e.target.value.slice(0, 60) })} placeholder="Ej. Casa matriz, Sucursal Maipú" />
+                      <TextInput id={`store-${i}-name`} value={store.name} onChange={(e) => setStore(store.id, { name: e.target.value.slice(0, LIMITS.addressLabel) })} placeholder="Ej. Casa matriz, Sucursal Maipú" />
                     </Field>
                     <AddressFields idPrefix={`store-${i}`} value={store} onChange={(v) => setStore(store.id, v)} errors={errors.stores?.[i]} />
                   </Box>

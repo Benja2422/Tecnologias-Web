@@ -6,7 +6,7 @@ import SecondaryButton from '../components/atoms/SecondaryButton';
 import PrimaryButton from '../components/atoms/PrimaryButton';
 import { useCheckout } from '../contexts/CheckoutContext';
 import { formatDateRange } from '../utils/dates';
-import { formatPrice } from '../utils/format';
+import { formatAddress, formatPrice } from '../utils/format';
 import { colors } from '../utils/theme';
 
 const GREEN = '#22C55E';
@@ -98,7 +98,7 @@ export default function OrderConfirmationPage() {
         </Typography>
         <Box sx={{ display: 'grid', gap: 1.5 }}>
           <Detail label="Destinatario">{order.recipient}</Detail>
-          {address && <Detail label="Dirección">{address.street} {address.number}, {address.commune}, {address.province}, {address.region}</Detail>}
+          {address && <Detail label="Dirección">{formatAddress(address)}</Detail>}
           {shipping && <Detail label="Método">{shipping.name} ({shipping.eta})</Detail>}
           {order.estimatedDelivery && (
             <Detail label="Entrega estimada">{formatDateRange(order.estimatedDelivery.from, order.estimatedDelivery.to)}</Detail>

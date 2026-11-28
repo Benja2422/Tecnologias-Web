@@ -18,3 +18,10 @@ export const formatShortDate = (iso = '') => {
 
 /** Agrega puntos de miles a un texto de dígitos: '1500000' → '1.500.000'. */
 export const formatThousands = (digits = '') => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+/** Primera línea de una dirección: 'Avenida Vitacura 5432, Oficina 801'. */
+export const streetLine = (a) => [`${a.street} ${a.number}`.trim(), a.apartment].filter(Boolean).join(', ');
+
+/** Dirección completa en una línea: calle y número, depto, sector, comuna, provincia y región. */
+export const formatAddress = (a) =>
+  [streetLine(a), a.sector, a.commune, a.province, a.region].filter(Boolean).join(', ');

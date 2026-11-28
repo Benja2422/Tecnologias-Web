@@ -1,4 +1,4 @@
-import { Box, ButtonBase, Typography } from '@mui/material';
+import { Box, ButtonBase, Tooltip, Typography } from '@mui/material';
 import RemoveIcon from '@mui/icons-material/Remove';
 import AddIcon from '@mui/icons-material/Add';
 
@@ -18,28 +18,36 @@ export default function QuantityStepper({ value, min = 1, max = Infinity, onChan
       aria-label="Cantidad"
       sx={{ display: 'inline-flex', alignItems: 'center', height: h, border: '1px solid #E3E3E3', borderRadius: 2, overflow: 'hidden', bgcolor: '#fff' }}
     >
-      <ButtonBase
-        aria-label="Disminuir cantidad"
-        disabled={disabled || value <= min}
-        onClick={() => onChange(value - 1)}
-        sx={cellSx(h, small ? 30 : 40)}
-      >
-        <RemoveIcon sx={{ fontSize: small ? 14 : 16 }} />
-      </ButtonBase>
+      <Tooltip title="Disminuir cantidad" enterDelay={300}>
+        <Box component="span" sx={{ display: 'inline-flex' }}>
+          <ButtonBase
+            aria-label="Disminuir cantidad"
+            disabled={disabled || value <= min}
+            onClick={() => onChange(value - 1)}
+            sx={cellSx(h, small ? 30 : 40)}
+          >
+            <RemoveIcon sx={{ fontSize: small ? 14 : 16 }} />
+          </ButtonBase>
+        </Box>
+      </Tooltip>
       <Typography
         aria-live="polite"
         sx={{ width: small ? 34 : 48, height: h, display: 'grid', placeItems: 'center', fontSize: small ? 14 : 15, fontWeight: small ? 500 : 600, bgcolor: small ? '#F9FAFB' : 'transparent', borderLeft: '1px solid #EEE', borderRight: '1px solid #EEE' }}
       >
         {value}
       </Typography>
-      <ButtonBase
-        aria-label="Aumentar cantidad"
-        disabled={disabled || value >= max}
-        onClick={() => onChange(value + 1)}
-        sx={cellSx(h, small ? 30 : 40)}
-      >
-        <AddIcon sx={{ fontSize: small ? 14 : 16 }} />
-      </ButtonBase>
+      <Tooltip title="Aumentar cantidad" enterDelay={300}>
+        <Box component="span" sx={{ display: 'inline-flex' }}>
+          <ButtonBase
+            aria-label="Aumentar cantidad"
+            disabled={disabled || value >= max}
+            onClick={() => onChange(value + 1)}
+            sx={cellSx(h, small ? 30 : 40)}
+          >
+            <AddIcon sx={{ fontSize: small ? 14 : 16 }} />
+          </ButtonBase>
+        </Box>
+      </Tooltip>
     </Box>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Dialog, FormControlLabel, IconButton, Radio, RadioGroup, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, FormControlLabel, Radio, RadioGroup, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
 import SellerChip from '../atoms/SellerChip';
@@ -9,6 +9,7 @@ import { CARRIERS, ORDER_TONE, SHIPPING_METHODS, formatWhen, needsShipping, orde
 import { formatPrice } from '../../utils/format';
 import { btnOutlined, btnPrimary } from '../../utils/sellerStyles';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const caps = { fontSize: 11, fontWeight: 600, letterSpacing: '0.03em', color: '#6B7280' };
 const label = { display: 'block', mb: 1, fontSize: 13.5, fontWeight: 600, color: colors.ink };
@@ -56,7 +57,7 @@ export default function OrderShippingDialog({ order, rates, items, markShipped =
           <Typography id="order-title" component="h2" sx={{ fontSize: 20, fontWeight: 700, color: colors.ink }}>Pedido #{order.id}</Typography>
           <Typography component="div" sx={{ mt: 0.5, fontSize: 13.5, color: '#6B7280', display: 'flex', alignItems: 'center', gap: 1 }}>{formatWhen(order.createdAt)} <SellerChip label={order.status} tone={ORDER_TONE[order.status]} /></Typography>
         </Box>
-        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ mt: -0.5 }}><CloseIcon /></IconButton>
+        <TooltipIconButton onClick={onClose} aria-label="Cerrar" sx={{ mt: -0.5 }}><CloseIcon /></TooltipIconButton>
       </Box>
 
       <Box sx={{ px: 3, pt: 2.5, pb: 3, display: 'grid', gap: 2.5, overflowY: 'auto' }}>

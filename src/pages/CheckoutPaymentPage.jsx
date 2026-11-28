@@ -17,7 +17,7 @@ import { quotationToLines, quoteTotals, stockIssues } from '../utils/quotations'
 import { calcTotals, getShippingMethod, needsShipping } from '../utils/cart';
 import { isValidCardNumber, isValidCvv, isValidExpiry, onlyDigits } from '../utils/cardValidators';
 import { isValidName } from '../utils/validators';
-import { formatPrice } from '../utils/format';
+import { formatAddress, formatPrice } from '../utils/format';
 import { mockProfile } from '../utils/mockProfile';
 import { colors } from '../utils/theme';
 
@@ -155,7 +155,7 @@ export default function CheckoutPaymentPage() {
             <Typography sx={{ fontSize: 15, fontWeight: 600, color: colors.text }}>{shippable ? 'Dirección de envío' : 'Dirección del servicio'}</Typography>
             <Typography sx={{ mt: 1, fontSize: 14, fontWeight: 600, color: colors.text }}>{mockProfile.fullName}</Typography>
             <Typography sx={{ fontSize: 14, color: colors.muted, overflowWrap: 'anywhere' }}>
-              {address.street} {address.number}, {address.commune}, {address.province}, {address.region}
+              {formatAddress(address)}
             </Typography>
             {shipping && <Typography sx={{ fontSize: 14, color: colors.muted }}>{shipping.name} ({shipping.eta})</Typography>}
           </Box>

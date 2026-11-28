@@ -6,7 +6,7 @@ import CheckboxField from '../molecules/CheckboxField';
 import TextInput from '../atoms/TextInput';
 import PrimaryButton from '../atoms/PrimaryButton';
 import { colors } from '../../utils/theme';
-import { formatRut, isValidRut } from '../../utils/validators';
+import { REPEATED_RUT_MESSAGE, formatRut, isRepeatedRut, rutError } from '../../utils/validators';
 
 const linkSx = { color: colors.link, fontFamily: 'inherit' };
 
@@ -26,7 +26,8 @@ export default function LoginForm({
 
   const validate = () => {
     const e = {};
-    if (!isValidRut(values.rut)) e.rut = 'Ingresa un RUT válido';
+    const rut = rutError(values.rut);
+    if (rut) e.rut = rut;
     if (!values.password) e.password = 'Ingresa tu contraseña';
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -55,7 +56,12 @@ export default function LoginForm({
             placeholder="12.345.678-9"
             autoComplete="username"
             value={values.rut}
-            onChange={(e) => setField('rut', formatRut(e.target.value))}
+            onChange={(e) => {
+              const rut = formatRut(e.target.value);
+              setField('rut', rut);
+              // RUT con todos sus dígitos iguales: se avisa al tiro, sin esperar a enviar
+              if (isRepeatedRut(rut)) setErrors((er) => ({ ...er, rut: REPEATED_RUT_MESSAGE }));
+            }}
             error={errors.rut}
           />
         </FormField>

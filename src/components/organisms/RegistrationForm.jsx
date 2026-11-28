@@ -13,7 +13,7 @@ import SectionTitle from '../atoms/SectionTitle';
 import PrimaryButton from '../atoms/PrimaryButton';
 import { colors } from '../../utils/theme';
 import {
-  formatRut, isValidRut, formatDate, isValidDate, isAdult, formatName, isValidName,
+  formatRut, rutError, isRepeatedRut, REPEATED_RUT_MESSAGE, formatDate, isValidDate, isAdult, formatName, isValidName,
   isValidEmail, isValidPhone, normalizePhone, formatNationalPhone, passwordError,
 } from '../../utils/validators';
 
@@ -33,6 +33,13 @@ export default function RegistrationForm({ onSubmit, initialValues, loginHref = 
     if (errors[name]) setErrors((e) => ({ ...e, [name]: undefined }));
   };
 
+  // RUT con todos sus dígitos iguales (1.111.111-1 … 9.999.999-9): se avisa al tiro, sin esperar a enviar
+  const onRutChange = (raw) => {
+    const rut = formatRut(raw);
+    setField('rut', rut);
+    if (isRepeatedRut(rut)) setErrors((er) => ({ ...er, rut: REPEATED_RUT_MESSAGE }));
+  };
+
   const text = (name, transform = (v) => v) => ({
     value: values[name],
     onChange: (e) => setField(name, transform(e.target.value)),
@@ -43,11 +50,13 @@ export default function RegistrationForm({ onSubmit, initialValues, loginHref = 
     const e = {};
     if (!isValidName(values.firstName)) e.firstName = 'Ingresa un nombre válido (solo letras)';
     if (!isValidName(values.lastName)) e.lastName = 'Ingresa un apellido válido (solo letras)';
-    if (!isValidRut(values.rut)) e.rut = 'Ingresa un RUT válido';
+    const rut = rutError(values.rut);
+    if (rut) e.rut = rut;
     if (!isValidDate(values.birthDate)) e.birthDate = 'Usa el formato DD/MM/AAAA';
     else if (!isAdult(values.birthDate)) e.birthDate = 'Debes ser mayor de 18 años';
     if (values.emails.length === 0) e.emails = 'Agrega al menos un correo';
     if (values.phones.length === 0) e.phones = 'Agrega al menos un teléfono';
+    if (values.addresses.length === 0) e.addresses = 'Agrega al menos una dirección de despacho';
     const pe = passwordError(values.password);
     if (pe) e.password = pe;
     if (values.confirmPassword !== values.password) e.confirmPassword = 'Las contraseñas no coinciden';
@@ -89,7 +98,7 @@ export default function RegistrationForm({ onSubmit, initialValues, loginHref = 
 
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <FormField label="RUT" htmlFor="rut">
-            <TextInput id="rut" placeholder="12.345.678-9" {...text('rut', formatRut)} />
+            <TextInput id="rut" placeholder="12.345.678-9" {...text('rut', formatRut)} onChange={(e) => onRutChange(e.target.value)} />
           </FormField>
           <FormField label="Fecha de nacimiento" htmlFor="birthDate">
             <TextInput
@@ -146,7 +155,7 @@ export default function RegistrationForm({ onSubmit, initialValues, loginHref = 
 
       <Box sx={{ mt: 5 }}>
         <SectionTitle>Dirección de despacho</SectionTitle>
-        <AddressField addresses={values.addresses} onChange={(v) => setField('addresses', v)} />
+        <AddressField id="shippingAddress" addresses={values.addresses} onChange={(v) => setField('addresses', v)} error={errors.addresses} />
       </Box>
 
       <Stack spacing={0.5} sx={{ mt: 2.5, mb: 3 }}>

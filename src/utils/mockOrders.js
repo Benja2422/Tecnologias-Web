@@ -23,7 +23,7 @@ export const seedOrder = {
   shipping: { id: standard.id, name: standard.name, price: standard.price, eta: standard.eta },
   carrier: 'Chilexpress',
   tracking: 'CL-9876543210',
-  address: { id: 'a-seed', street: 'Av. Providencia', number: '1234 Depto 501', commune: 'Providencia', province: 'Santiago', region: 'Metropolitana de Santiago' },
+  address: { id: 'a-seed', street: 'Av. Providencia', number: '1234', apartment: 'Depto 501', commune: 'Providencia', province: 'Santiago', region: 'Metropolitana de Santiago' },
   estimatedDelivery: { from: at(25, 0, 0), to: at(28, 0, 0) },
   timeline: { confirmado: at(21, 10, 30), preparando: at(21, 14, 15), enviado: at(22, 9, 0), entregado: at(24, 16, 45) },
   totals: calcTotals(items.map((i) => ({ unitPrice: i.unitPrice, quantity: i.quantity })), standard),

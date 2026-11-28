@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Button, Dialog, IconButton, Typography } from '@mui/material';
+import { Box, Button, Dialog, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import TextInput from '../atoms/TextInput';
 import SelectInput from '../atoms/SelectInput';
@@ -7,6 +7,7 @@ import ItemThumb from '../atoms/ItemThumb';
 import { stockAlert } from '../../utils/seller';
 import { btnOutlined, btnPrimary } from '../../utils/sellerStyles';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const MODES = [
   { id: 'entrada', name: 'Ingreso de unidades (sumar)' },
@@ -47,7 +48,7 @@ export default function StockAdjustDialog({ row, onSave, onClose }) {
     <Dialog open onClose={onClose} fullWidth maxWidth={false} slotProps={{ paper: { component: 'form', onSubmit: submit, noValidate: true, sx: { maxWidth: 520, width: 'calc(100% - 32px)', m: 2, borderRadius: 3 } } }} aria-labelledby="stock-title">
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, px: 3, pt: 3 }}>
         <Typography id="stock-title" component="h2" sx={{ fontSize: 20, fontWeight: 700, color: colors.ink }}>Ajustar stock</Typography>
-        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ mt: -0.5 }}><CloseIcon /></IconButton>
+        <TooltipIconButton onClick={onClose} aria-label="Cerrar" sx={{ mt: -0.5 }}><CloseIcon /></TooltipIconButton>
       </Box>
       <Box sx={{ px: 3, pt: 2, pb: 3, display: 'grid', gap: 2.5 }}>
         <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', p: 1.5, bgcolor: '#F9FAFB', borderRadius: '8px' }}>

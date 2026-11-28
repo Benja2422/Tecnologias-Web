@@ -13,6 +13,7 @@ import CategorySelect from '../components/molecules/CategorySelect';
 import { formatPrice, formatThousands } from '../utils/format';
 import { btnOutlined, btnPrimary, card } from '../utils/sellerStyles';
 import { colors } from '../utils/theme';
+import { LIMITS } from '../utils/limits';
 
 const label = { display: 'block', mb: 1, fontSize: 15, fontWeight: 500, color: colors.ink };
 const hint = { mt: 1, fontSize: 12.5, color: '#4B5563' };
@@ -123,7 +124,7 @@ export default function SellerServiceFormPage() {
           </Box>
           <Box>
             <Typography component="label" htmlFor="sf-description" sx={label}>Descripción del Servicio *</Typography>
-            <TextInput id="sf-description" multiline minRows={4} value={form.description} onChange={field('description', (x) => x.slice(0, 2000))} placeholder="Detalla en qué consiste el servicio, qué incluye, qué materiales debe proveer el cliente, cobertura, etc." error={errors.description} sx={textarea} />
+            <TextInput id="sf-description" multiline minRows={4} value={form.description} onChange={field('description', (x) => x.slice(0, LIMITS.description))} placeholder="Detalla en qué consiste el servicio, qué incluye, qué materiales debe proveer el cliente, cobertura, etc." error={errors.description} sx={textarea} />
           </Box>
 
           <Box sx={{ borderTop: '1px solid #E5E7EB', pt: 4, display: 'grid', gap: 3, gridTemplateColumns: 'minmax(0, 1fr)' }}>

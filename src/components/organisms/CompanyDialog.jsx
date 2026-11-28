@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
@@ -12,6 +12,8 @@ import SecondaryButton from '../atoms/SecondaryButton';
 import { REGION_NAMES, communesOf } from '../../utils/seller';
 import { formatDate, formatRut, isAdult, isValidDate, isValidEmail, isValidRut, isValidUrl } from '../../utils/validators';
 import { colors } from '../../utils/theme';
+import { LIMITS } from '../../utils/limits';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const h3 = { fontSize: 13, fontWeight: 700, letterSpacing: '0.03em', textTransform: 'uppercase', color: '#6B7280' };
 const two = { display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' } };
@@ -68,7 +70,7 @@ export default function CompanyDialog({ row = null, takenNames = [], onSave, onC
             <Typography id="company-title" component="span" sx={{ display: 'block', fontSize: 20, fontWeight: 600, color: colors.ink }}>{isCreate ? 'Registrar empresa' : row.name}</Typography>
             <Typography component="span" sx={{ display: 'block', fontSize: 13, color: colors.muted }}>{isCreate ? 'Datos de la empresa, del emprendedor responsable y sus tiendas físicas.' : 'Editar empresa y emprendedor'}</Typography>
           </Box>
-          <IconButton aria-label="Cerrar" onClick={onClose} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></IconButton>
+          <TooltipIconButton aria-label="Cerrar" onClick={onClose} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></TooltipIconButton>
         </DialogTitle>
 
         <DialogContent dividers sx={{ borderColor: '#EEF0F2', display: 'grid', gap: 3 }}>
@@ -77,15 +79,15 @@ export default function CompanyDialog({ row = null, takenNames = [], onSave, onC
             <Typography sx={{ ...h3, ...full }}>Empresa</Typography>
             <Box sx={full}>
               <FormField label="Nombre de la empresa" htmlFor="co-name" error={errors.name} hint={isCreate ? 'Identifica a la tienda en ventas y publicaciones; no se puede cambiar después.' : undefined}>
-                <TextInput id="co-name" value={v.name} disabled={!isCreate} onChange={set('name', (x) => x.slice(0, 80))} placeholder="Ej. Panadería La Espiga" error={Boolean(errors.name)} />
+                <TextInput id="co-name" value={v.name} disabled={!isCreate} onChange={set('name', (x) => x.slice(0, LIMITS.companyName))} placeholder="Ej. Panadería La Espiga" error={Boolean(errors.name)} />
               </FormField>
             </Box>
             <FormField label="RUT" htmlFor="co-rut" error={errors.rut}><TextInput id="co-rut" value={v.rut} onChange={set('rut', formatRut)} placeholder="76.123.456-0" error={Boolean(errors.rut)} /></FormField>
-            <FormField label="Giro comercial" htmlFor="co-giro" error={errors.giro}><TextInput id="co-giro" value={v.giro} onChange={set('giro', (x) => x.slice(0, 80))} placeholder="Ej. Panadería y pastelería" error={Boolean(errors.giro)} /></FormField>
+            <FormField label="Giro comercial" htmlFor="co-giro" error={errors.giro}><TextInput id="co-giro" value={v.giro} onChange={set('giro', (x) => x.slice(0, LIMITS.companyActivity))} placeholder="Ej. Panadería y pastelería" error={Boolean(errors.giro)} /></FormField>
             <FormField label="Correo de contacto" htmlFor="co-email" error={errors.email}><TextInput id="co-email" type="email" value={v.email} onChange={set('email')} error={Boolean(errors.email)} /></FormField>
             <FormField label="Teléfono" htmlFor="co-phone" optional><TextInput id="co-phone" value={v.phone} onChange={set('phone', (x) => x.slice(0, 20))} placeholder="9 1234 5678" /></FormField>
             <Box sx={full}>
-              <FormField label="Sitio web" htmlFor="co-web" optional error={errors.website} hint="Déjalo vacío si la empresa no tiene página web."><TextInput id="co-web" value={v.website} onChange={set('website')} placeholder="www.empresa.cl" error={Boolean(errors.website)} /></FormField>
+              <FormField label="Sitio web" htmlFor="co-web" optional error={errors.website} hint="Déjalo vacío si la empresa no tiene página web."><TextInput id="co-web" value={v.website} onChange={set('website', (x) => x.slice(0, LIMITS.website))} placeholder="www.empresa.cl" error={Boolean(errors.website)} /></FormField>
             </Box>
           </Box>
 
@@ -108,9 +110,9 @@ export default function CompanyDialog({ row = null, takenNames = [], onSave, onC
             {v.stores.map((s, i) => (
               <Box key={s.id} component="fieldset" sx={{ m: 0, p: 2, border: '1px solid #E5E7EB', borderRadius: '8px', display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1.2fr) minmax(0, 1.4fr) 110px' } }}>
                 <Box component="legend" sx={{ px: 0.5, fontSize: 13, fontWeight: 600, color: colors.ink }}>Tienda {i + 1}</Box>
-                <TextInput value={s.name} onChange={(e) => setStore(i, { name: e.target.value.slice(0, 60) })} placeholder="Nombre del local (opcional)" inputProps={{ 'aria-label': `Nombre del local ${i + 1}` }} />
-                <TextInput value={s.street} onChange={(e) => setStore(i, { street: e.target.value.slice(0, 80) })} placeholder="Calle" inputProps={{ 'aria-label': `Calle de la tienda ${i + 1}` }} />
-                <TextInput value={s.number} onChange={(e) => setStore(i, { number: e.target.value.slice(0, 10) })} placeholder="Número" inputProps={{ 'aria-label': `Número de la tienda ${i + 1}` }} />
+                <TextInput value={s.name} onChange={(e) => setStore(i, { name: e.target.value.slice(0, LIMITS.addressLabel) })} placeholder="Nombre del local (opcional)" inputProps={{ 'aria-label': `Nombre del local ${i + 1}` }} />
+                <TextInput value={s.street} onChange={(e) => setStore(i, { street: e.target.value.slice(0, LIMITS.street) })} placeholder="Calle" inputProps={{ 'aria-label': `Calle de la tienda ${i + 1}` }} />
+                <TextInput value={s.number} onChange={(e) => setStore(i, { number: e.target.value.replace(/\D/g, '').slice(0, LIMITS.streetNumber) })} placeholder="Número" inputProps={{ inputMode: 'numeric', 'aria-label': `Número de la tienda ${i + 1}` }} />
                 <SelectInput options={regionOptions} value={s.region} onChange={(e) => setStore(i, { region: e.target.value, commune: '' })} placeholder="Región" ariaLabel={`Región de la tienda ${i + 1}`} />
                 <SelectInput options={communesOf(s.region).map((n) => ({ id: n, name: n }))} value={s.commune} onChange={(e) => setStore(i, { commune: e.target.value })} placeholder="Comuna" ariaLabel={`Comuna de la tienda ${i + 1}`} disabled={!s.region} />
                 <Button onClick={() => setV((x) => ({ ...x, stores: x.stores.filter((_, j) => j !== i) }))} startIcon={<DeleteOutlinedIcon />} aria-label={`Quitar tienda ${i + 1}`}

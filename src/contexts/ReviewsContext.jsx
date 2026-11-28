@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { initialDone, initialPending } from '../utils/mockReviews';
+import { LIMITS } from '../utils/limits';
 
 const STORAGE_KEY = 'todomart.reviews';
-export const MAX_COMMENT_LENGTH = 500;
+export const MAX_COMMENT_LENGTH = LIMITS.review;
 
 // Sin proveedor, el contexto responde vacío (así los componentes no fallan en pruebas aisladas)
 const ReviewsContext = createContext({ pending: [], done: [], publishReview: () => null, hasReview: () => false });

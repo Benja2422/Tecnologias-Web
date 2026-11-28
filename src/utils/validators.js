@@ -1,3 +1,5 @@
+import { LIMITS } from './limits';
+
 // ---------- RUT ----------
 export const cleanRut = (v = '') => v.replace(/[^0-9kK]/g, '').toUpperCase();
 
@@ -24,6 +26,20 @@ export const isValidRut = (v = '') => {
   return dv === expected;
 };
 
+/**
+ * RUT con todos los dígitos del cuerpo iguales (1.111.111-1 … 9.999.999-9, 11.111.111-1 …): aunque algunos
+ * cuadren con el dígito verificador, no corresponden a una persona o empresa real.
+ */
+export const isRepeatedRut = (v = '') => /^(\d)\1{6,}$/.test(cleanRut(v).slice(0, -1));
+
+export const REPEATED_RUT_MESSAGE = 'Este RUT no es válido: no puede tener todos sus dígitos iguales';
+
+/** Error del RUT para inicio de sesión y registro ('' si es válido). */
+export const rutError = (v = '') => {
+  if (isRepeatedRut(v)) return REPEATED_RUT_MESSAGE;
+  return isValidRut(v) ? '' : 'Ingresa un RUT válido';
+};
+
 // ---------- Nombre / Apellido ----------
 // Solo letras (con tildes y ñ), espacios, apóstrofe y guion. Se descartan números y símbolos.
 export const formatName = (v = '') =>
@@ -31,7 +47,7 @@ export const formatName = (v = '') =>
     .replace(/[^\p{L}\p{M}\s'’-]/gu, '')
     .replace(/^\s+/, '')
     .replace(/\s{2,}/g, ' ')
-    .slice(0, 50);
+    .slice(0, LIMITS.personName);
 
 export const isValidName = (v = '') => {
   const name = v.trim();

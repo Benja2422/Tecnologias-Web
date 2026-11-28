@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Typography } from '@mui/material';
+import { Alert, Box, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import FormField from '../molecules/FormField';
 import SegmentedToggle from '../molecules/SegmentedToggle';
@@ -12,6 +12,7 @@ import { getCategoryType } from '../../utils/mockCategories';
 import { formatThousands } from '../../utils/format';
 import { parseAmount } from '../../utils/seller';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const KINDS = [{ id: 'producto', label: 'Producto' }, { id: 'servicio', label: 'Servicio' }];
 const full = { gridColumn: '1 / -1' };
@@ -63,7 +64,7 @@ export default function CatalogItemDialog({ row = null, stores, onSave, onClose 
               {isCreate ? 'Se publica de inmediato en la tienda elegida.' : `${row.seller} · ${row.sku}`}
             </Typography>
           </Box>
-          <IconButton aria-label="Cerrar" onClick={onClose} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></IconButton>
+          <TooltipIconButton aria-label="Cerrar" onClick={onClose} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></TooltipIconButton>
         </DialogTitle>
 
         <DialogContent dividers sx={{ borderColor: '#EEF0F2' }}>

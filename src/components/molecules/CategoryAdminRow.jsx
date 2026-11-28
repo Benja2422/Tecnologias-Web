@@ -10,6 +10,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const action = { width: 34, height: 34, borderRadius: '8px', color: '#6B7280', '&:hover': { bgcolor: '#F3F4F6', color: colors.ink }, '& svg': { fontSize: 19 } };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -29,9 +30,9 @@ export default function CategoryAdminRow({
     >
       <Box sx={{ flex: '1 1 220px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 1 }}>
         {expandable ? (
-          <IconButton size="small" onClick={onToggle} aria-expanded={expanded} aria-label={`${expanded ? 'Contraer' : 'Expandir'} ${name}`} sx={{ width: 30, height: 30, color: '#6B7280' }}>
+          <TooltipIconButton size="small" onClick={onToggle} aria-expanded={expanded} aria-label={`${expanded ? 'Contraer' : 'Expandir'} ${name}`} sx={{ width: 30, height: 30, color: '#6B7280' }}>
             <ChevronRightIcon sx={{ fontSize: 20, transition: 'transform .15s', transform: expanded ? 'rotate(90deg)' : 'none' }} />
-          </IconButton>
+          </TooltipIconButton>
         ) : (
           <Box sx={{ width: 30, flexShrink: 0 }} />
         )}

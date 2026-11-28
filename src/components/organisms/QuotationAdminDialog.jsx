@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import AutorenewIcon from '@mui/icons-material/Autorenew';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
@@ -11,6 +11,7 @@ import { QUOTE_ADJUST_RATE, QUOTE_DELETE_DAYS, formatDMY, quoteTotals } from '..
 import { formatWhen } from '../../utils/seller';
 import { formatPrice } from '../../utils/format';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const STORED = ['Solicitada', 'Respondida', 'Aceptada', 'Rechazada'].map((s) => ({ id: s, name: s }));
 const h3 = { fontSize: 13, fontWeight: 700, letterSpacing: '0.03em', textTransform: 'uppercase', color: '#6B7280', mb: 1 };
@@ -37,7 +38,7 @@ export default function QuotationAdminDialog({ row, onStatus, onRenew, onDelete,
           </Box>
           <Typography component="span" sx={{ display: 'block', mt: 0.25, fontSize: 13, color: colors.muted }}>{row.buyer} → {row.seller} · {formatWhen(row.createdAt)}</Typography>
         </Box>
-        <IconButton aria-label="Cerrar" onClick={onClose} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></IconButton>
+        <TooltipIconButton aria-label="Cerrar" onClick={onClose} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></TooltipIconButton>
       </DialogTitle>
 
       <DialogContent dividers sx={{ borderColor: '#EEF0F2', display: 'grid', gap: 2.5 }}>

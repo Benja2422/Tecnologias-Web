@@ -1,21 +1,22 @@
 import { useState } from 'react';
-import { Box, IconButton, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import TextInput from '../atoms/TextInput';
 import AddButton from '../atoms/AddButton';
 import AddressDialog from './AddressDialog';
 import { colors } from '../../utils/theme';
-
-export const formatAddress = (a) => `${a.street} ${a.number}, ${a.commune}, ${a.province}, ${a.region}`;
+import TooltipIconButton from '../atoms/TooltipIconButton';
+import { formatAddress } from '../../utils/format';
 
 /**
  * Lista de direcciones + modal (AddressDialog) para agregar una.
  * Cada dirección guarda nombres e IDs de la base de datos:
- *   { id, street, number, regionId, region, provinceId, province, communeId, commune }
+ *   { id, street, number, apartment?, sector?, reference?, regionId, region, provinceId, province, communeId, commune }
  * maxItems: al alcanzarlo se oculta el campo de ingreso (p. ej. 1 para "Dirección del local").
+ * error: mensaje bajo el campo (p. ej. cuando la dirección es obligatoria).
  */
-export default function AddressField({ id, addresses, onChange, maxItems = Infinity }) {
+export default function AddressField({ id, addresses, onChange, maxItems = Infinity, error }) {
   const [open, setOpen] = useState(false);
   const full = addresses.length >= maxItems;
 
@@ -46,9 +47,9 @@ export default function AddressField({ id, addresses, onChange, maxItems = Infin
             >
               <PlaceOutlinedIcon fontSize="small" sx={{ color: colors.muted }} />
               <Typography sx={{ flex: 1, fontSize: 15 }}>{formatAddress(a)}</Typography>
-              <IconButton size="small" aria-label="Quitar dirección" onClick={() => remove(a.id)}>
+              <TooltipIconButton size="small" aria-label="Quitar dirección" onClick={() => remove(a.id)}>
                 <CloseIcon fontSize="small" />
-              </IconButton>
+              </TooltipIconButton>
             </Box>
           ))}
         </Box>
@@ -67,6 +68,7 @@ export default function AddressField({ id, addresses, onChange, maxItems = Infin
               startAdornment: <PlaceOutlinedIcon fontSize="small" sx={{ color: colors.muted, mr: 1.2 }} />,
             }}
             inputProps={{ 'aria-label': 'Agregar dirección' }}
+            error={error}
             sx={{ '& input': { cursor: 'pointer' } }}
           />
           <AddButton onClick={openDialog} />

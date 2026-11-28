@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Button, Dialog, IconButton, Typography } from '@mui/material';
+import { Box, Button, Dialog, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import TextInput from '../atoms/TextInput';
 import SelectInput from '../atoms/SelectInput';
@@ -7,6 +7,7 @@ import { parseAmount, toLocalInput } from '../../utils/seller';
 import { formatPrice, formatThousands } from '../../utils/format';
 import { btnOutlined, btnPrimary } from '../../utils/sellerStyles';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const label = { display: 'block', mb: 1, fontSize: 14, fontWeight: 600, color: colors.ink };
 
@@ -48,7 +49,7 @@ export default function OfferDialog({ item, candidates = [], onSave, onClose }) 
           <Typography id="offer-title" component="h2" sx={{ fontSize: 20, fontWeight: 700, color: colors.ink }}>{item ? 'Editar oferta' : 'Crear nueva oferta'}</Typography>
           <Typography sx={{ mt: 0.5, fontSize: 13.5, color: '#6B7280' }}>El precio de oferta se muestra destacado junto al precio normal mientras esté vigente.</Typography>
         </Box>
-        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ mt: -0.5 }}><CloseIcon /></IconButton>
+        <TooltipIconButton onClick={onClose} aria-label="Cerrar" sx={{ mt: -0.5 }}><CloseIcon /></TooltipIconButton>
       </Box>
       <Box sx={{ px: 3, pt: 2.5, pb: 3, display: 'grid', gap: 2.5 }}>
         {item ? (

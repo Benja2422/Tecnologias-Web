@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack } from '@mui/material';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import TextInput from '../atoms/TextInput';
 import SelectInput from '../atoms/SelectInput';
@@ -7,6 +7,8 @@ import FormField from './FormField';
 import CheckboxField from './CheckboxField';
 import { colors } from '../../utils/theme';
 import { getCommuneOptions, getProvinceOptions, getRegionOptions } from '../../utils/chileDivisions';
+import TooltipIconButton from '../atoms/TooltipIconButton';
+import { LIMITS } from '../../utils/limits';
 
 const REGIONS = getRegionOptions();
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `addr-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -16,15 +18,20 @@ const toForm = (a, lockPrincipal) => ({
   isPrincipal: lockPrincipal || (a?.isPrincipal ?? false),
   street: a?.street ?? '',
   number: a?.number ?? '',
+  apartment: a?.apartment ?? '',
+  sector: a?.sector ?? '',
+  reference: a?.reference ?? '',
   regionId: a?.regionId ?? '',
   provinceId: a?.provinceId ?? '',
   communeId: a?.communeId ?? '',
 });
 
+const OPTIONAL_TEXT = ['label', 'apartment', 'sector', 'reference'];
 const buttonSx = { height: 48, px: 3.5, borderRadius: '8px', fontFamily: 'inherit', fontSize: 16, fontWeight: 600 };
 
 /**
- * Modal para añadir o editar una dirección (calle, número, región, provincia y comuna).
+ * Modal para añadir o editar una dirección: calle, número, depto, sector, referencia, región, provincia y comuna
+ * (los mismos campos de la tabla DIRECCION; el número es solo numérico).
  * Región → Provincia → Comuna son menús dependientes: cada uno muestra solo lo que pertenece al anterior.
  * Se monta solo cuando está abierto (el padre usa key para reiniciar el estado).
  *
@@ -32,7 +39,7 @@ const buttonSx = { height: 48, px: 3.5, borderRadius: '8px', fontFamily: 'inheri
  * La etiqueta ("Casa", "Oficina"…) es opcional.
  * showPrincipal: muestra la opción "Establecer como dirección principal" (Mis direcciones) y agrega `isPrincipal` al resultado.
  * lockPrincipal: la opción queda marcada y deshabilitada (la dirección principal actual, o la primera que se crea).
- * onSubmit(address): recibe { id, label?, street, number, regionId, region, provinceId, province, communeId, commune }
+ * onSubmit(address): recibe { id, label?, street, number, apartment?, sector?, reference?, regionId, region, provinceId, province, communeId, commune }
  */
 export default function AddressDialog({ initial = null, onSubmit, onClose, showPrincipal = false, lockPrincipal = false }) {
   const isEdit = Boolean(initial);
@@ -43,7 +50,8 @@ export default function AddressDialog({ initial = null, onSubmit, onClose, showP
   const communes = getCommuneOptions(form.provinceId);
 
   const clearError = (name) => setErrors((er) => ({ ...er, [name]: undefined }));
-  const setText = (name) => (e) => { setForm((f) => ({ ...f, [name]: e.target.value })); clearError(name); };
+  const setText = (name, max) => (e) => { setForm((f) => ({ ...f, [name]: e.target.value.slice(0, max) })); clearError(name); };
+  const setNumber = (e) => { setForm((f) => ({ ...f, number: e.target.value.replace(/\D/g, '').slice(0, LIMITS.streetNumber) })); clearError('number'); };
 
   // Al cambiar un nivel se reinician los que dependen de él
   const setRegion = (e) => { setForm((f) => ({ ...f, regionId: e.target.value, provinceId: '', communeId: '' })); clearError('regionId'); };
@@ -58,14 +66,16 @@ export default function AddressDialog({ initial = null, onSubmit, onClose, showP
     const next = {};
     if (!form.street.trim()) next.street = 'Ingresa la calle';
     if (!form.number.trim()) next.number = 'Ingresa el número';
+    else if (Number(form.number) === 0) next.number = 'Número inválido';
     if (form.regionId === '') next.regionId = 'Selecciona la región';
     if (form.provinceId === '') next.provinceId = 'Selecciona la provincia';
     if (form.communeId === '') next.communeId = 'Selecciona la comuna';
     setErrors(next);
     if (Object.keys(next).length) return;
 
+    const optional = Object.fromEntries(OPTIONAL_TEXT.map((k) => [k, form[k].trim()]).filter(([, v]) => v));
     const address = {
-      ...(form.label.trim() ? { label: form.label.trim() } : {}),
+      ...optional,
       ...(showPrincipal ? { isPrincipal: form.isPrincipal } : {}),
       id: initial?.id ?? newId(),
       street: form.street.trim(),
@@ -89,20 +99,29 @@ export default function AddressDialog({ initial = null, onSubmit, onClose, showP
           <Box component="span" sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, color: colors.text }}>
             {isEdit ? 'Editar dirección' : 'Añadir dirección'}
           </Box>
-          <IconButton aria-label="Cerrar" onClick={onClose} sx={{ mr: -1 }}><CloseIcon /></IconButton>
+          <TooltipIconButton aria-label="Cerrar" onClick={onClose} sx={{ mr: -1 }}><CloseIcon /></TooltipIconButton>
         </DialogTitle>
 
         <DialogContent sx={{ px: { xs: 3, sm: 4 } }}>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 110px', sm: '1fr 144px' }, alignItems: 'start' }}>
               <FormField label="Calle" htmlFor="addressStreet">
-                <TextInput id="addressStreet" autoFocus autoComplete="off" placeholder="Ej. Avenida Providencia" value={form.street} onChange={setText('street')} error={errors.street} />
+                <TextInput id="addressStreet" autoFocus autoComplete="off" placeholder="Ej. Avenida Providencia" value={form.street} onChange={setText('street', LIMITS.street)} error={errors.street} />
               </FormField>
               <FormField label="Número" htmlFor="addressNumber">
                 <TextInput
-                  id="addressNumber" autoComplete="off" placeholder="Ej. 1234" value={form.number} onChange={setText('number')} error={errors.number}
-                  slotProps={{ htmlInput: { maxLength: 30 } }}
+                  id="addressNumber" autoComplete="off" placeholder="Ej. 1234" value={form.number} onChange={setNumber} error={errors.number}
+                  slotProps={{ htmlInput: { inputMode: 'numeric' } }}
                 />
+              </FormField>
+            </Box>
+
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, alignItems: 'start' }}>
+              <FormField label="Depto / Oficina" htmlFor="addressApartment" optional>
+                <TextInput id="addressApartment" autoComplete="off" placeholder="Ej. Depto 502, Block 3" value={form.apartment} onChange={setText('apartment', LIMITS.apartment)} />
+              </FormField>
+              <FormField label="Villa o sector" htmlFor="addressSector" optional>
+                <TextInput id="addressSector" autoComplete="off" placeholder="Ej. Villa Los Aromos, Pasaje 4" value={form.sector} onChange={setText('sector', LIMITS.sector)} />
               </FormField>
             </Box>
 
@@ -131,11 +150,12 @@ export default function AddressDialog({ initial = null, onSubmit, onClose, showP
               />
             </FormField>
 
+            <FormField label="Referencia para el repartidor" htmlFor="addressReference" optional>
+              <TextInput id="addressReference" autoComplete="off" placeholder="Ej. Portón verde, frente a la plaza" value={form.reference} onChange={setText('reference', LIMITS.reference)} />
+            </FormField>
+
             <FormField label="Etiqueta" htmlFor="addressLabel" optional>
-              <TextInput
-                id="addressLabel" autoComplete="off" placeholder="Ej. Casa, Oficina" value={form.label} onChange={setText('label')}
-                slotProps={{ htmlInput: { maxLength: 30 } }}
-              />
+              <TextInput id="addressLabel" autoComplete="off" placeholder="Ej. Casa, Oficina" value={form.label} onChange={setText('label', LIMITS.addressLabel)} />
             </FormField>
 
             {showPrincipal && (

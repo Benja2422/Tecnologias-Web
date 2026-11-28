@@ -4,7 +4,7 @@ import AddressCard from '../molecules/AddressCard';
 import AddressDialog from '../molecules/AddressDialog';
 import ConfirmDialog from '../molecules/ConfirmDialog';
 import { colors } from '../../utils/theme';
-import { formatAddress } from '../molecules/AddressField';
+import { formatAddress } from '../../utils/format';
 
 // Garantiza que siempre exista una dirección principal
 const ensurePrincipal = (list) =>
@@ -14,7 +14,8 @@ const ensurePrincipal = (list) =>
 
 /**
  * "Mis direcciones": encabezado + botón Añadir + tarjetas con Editar / Eliminar.
- * addresses: [{ id, label?, isPrincipal, street, number, regionId, region, provinceId, province, communeId, commune }]
+ * addresses: [{ id, label?, isPrincipal, street, number, apartment?, sector?, reference?, regionId, region, provinceId, province, communeId, commune }]
+ * Siempre debe quedar al menos una dirección (requerimiento 4): la única no se puede eliminar.
  * onChange(nextAddresses, message?) — message es el aviso a mostrar al usuario.
  */
 export default function AddressBook({ addresses, onChange }) {
@@ -71,7 +72,12 @@ export default function AddressBook({ addresses, onChange }) {
         <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 2.5 }}>
           {sorted.map((a) => (
             <li key={a.id}>
-              <AddressCard address={a} onEdit={() => setDialog({ address: a })} onDelete={() => setToDelete(a)} />
+              <AddressCard
+                address={a}
+                onEdit={() => setDialog({ address: a })}
+                onDelete={() => setToDelete(a)}
+                deleteBlocked={addresses.length === 1 ? 'Debes tener al menos una dirección. Agrega otra antes de eliminar esta.' : null}
+              />
             </li>
           ))}
         </Box>

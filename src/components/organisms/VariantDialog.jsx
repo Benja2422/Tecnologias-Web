@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Box, Button, Dialog, IconButton, Typography } from '@mui/material';
+import { Box, Button, Dialog, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import TextInput from '../atoms/TextInput';
 import { CRITICAL_STOCK, parseAmount } from '../../utils/seller';
 import { formatThousands } from '../../utils/format';
 import { btnOutlined, btnPrimary } from '../../utils/sellerStyles';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const label = { display: 'block', mb: 1, fontSize: 14, fontWeight: 600, color: colors.ink };
 
@@ -35,7 +36,7 @@ export default function VariantDialog({ baseSku, basePrice, takenSkus, onSave, o
     <Dialog open onClose={onClose} fullWidth maxWidth={false} slotProps={{ paper: { component: 'form', onSubmit: submit, noValidate: true, sx: { maxWidth: 520, width: 'calc(100% - 32px)', m: 2, borderRadius: 3 } } }} aria-labelledby="variant-title">
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, px: 3, pt: 3 }}>
         <Typography id="variant-title" component="h2" sx={{ fontSize: 20, fontWeight: 700, color: colors.ink }}>Agregar variante</Typography>
-        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ mt: -0.5 }}><CloseIcon /></IconButton>
+        <TooltipIconButton onClick={onClose} aria-label="Cerrar" sx={{ mt: -0.5 }}><CloseIcon /></TooltipIconButton>
       </Box>
       <Box sx={{ px: 3, pt: 2, pb: 3, display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
         <Box>

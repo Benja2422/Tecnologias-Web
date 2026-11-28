@@ -1,13 +1,14 @@
-import { Box, Divider, IconButton, Typography } from '@mui/material';
+import { Box, Divider, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from './TooltipIconButton';
 
 export default function SectionTitle({ children, onBack }) {
   return (
     <>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
         {onBack && (
-          <IconButton
+          <TooltipIconButton
             onClick={onBack}
             aria-label="Volver"
             sx={{
@@ -16,7 +17,7 @@ export default function SectionTitle({ children, onBack }) {
             }}
           >
             <ArrowBackIcon sx={{ fontSize: 18 }} />
-          </IconButton>
+          </TooltipIconButton>
         )}
         <Typography variant="h6" sx={{ fontSize: 17, fontWeight: 600, color: colors.text, textAlign: 'left' }}>
           {children}

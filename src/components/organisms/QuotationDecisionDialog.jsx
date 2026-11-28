@@ -1,8 +1,9 @@
-import { Box, Button, Dialog, IconButton, Typography } from '@mui/material';
+import { Box, Button, Dialog, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { WarningStrip } from '../molecules/QuotationItemRow';
 import { stockIssues } from '../../utils/quotations';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const buttonBase = { height: 42, px: 2.5, borderRadius: '8px', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, textTransform: 'none' };
 
@@ -25,7 +26,7 @@ export default function QuotationDecisionDialog({ mode, quotation, onConfirm, on
             {accept ? 'Se mantendrán estos precios hasta que completes el pago.' : 'Esta acción no se puede deshacer.'}
           </Typography>
         </Box>
-        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ color: colors.text, mt: -0.5 }}><CloseIcon /></IconButton>
+        <TooltipIconButton onClick={onClose} aria-label="Cerrar" sx={{ color: colors.text, mt: -0.5 }}><CloseIcon /></TooltipIconButton>
       </Box>
 
       {issues.length > 0 && (

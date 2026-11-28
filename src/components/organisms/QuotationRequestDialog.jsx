@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Button, Dialog, IconButton, Typography } from '@mui/material';
+import { Box, Button, Dialog, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
@@ -9,6 +9,7 @@ import TextInput from '../atoms/TextInput';
 import { QUOTE_MESSAGE_MAX, QUOTE_VALID_DAYS, addDays, formatDayMonthYear, quoteTotals } from '../../utils/quotations';
 import { formatPrice } from '../../utils/format';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const buttonBase = { height: 42, px: 3, borderRadius: '8px', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, textTransform: 'none' };
 const Row = ({ label, value }) => (
@@ -51,7 +52,7 @@ export default function QuotationRequestDialog({ seller, lines, onSubmit, onClos
           <Typography id="quote-title" component="h2" sx={{ fontSize: 22, fontWeight: 600, color: colors.text }}>Solicitar cotización</Typography>
           <Typography sx={{ mt: 0.75, fontSize: 14, color: colors.muted }}>Recibirás los precios vigentes por {QUOTE_VALID_DAYS} días.</Typography>
         </Box>
-        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ color: colors.text, mt: 0.5 }}><CloseIcon /></IconButton>
+        <TooltipIconButton onClick={onClose} aria-label="Cerrar" sx={{ color: colors.text, mt: 0.5 }}><CloseIcon /></TooltipIconButton>
       </Box>
 
       <Box sx={{ px: 3.5, pb: 3, overflowY: 'auto' }}>

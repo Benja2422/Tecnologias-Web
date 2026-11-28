@@ -1,11 +1,12 @@
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, IconButton, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import SimCardDownloadOutlinedIcon from '@mui/icons-material/SimCardDownloadOutlined';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import QuotationStatusBadge from '../atoms/QuotationStatusBadge';
 import { colors } from '../../utils/theme';
 import { formatPrice } from '../../utils/format';
 import { describeProducts, describeValidity, effectiveStatus, formatDMY, getQuoteTotals } from '../../utils/quotations';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const COLUMNS = 'minmax(100px, 0.9fr) minmax(110px, 1fr) minmax(130px, 1.2fr) minmax(190px, 2fr) minmax(100px, 0.9fr) minmax(130px, 1.1fr) minmax(170px, 1.5fr) 96px';
 const HEAD = ['Nº', 'Solicitada el', 'Vendedor', 'Productos', 'Total', 'Vigencia', 'Estado'];
@@ -56,12 +57,12 @@ export default function QuotationsTable({ quotations, onOpen, onDocument }) {
                 {decision && <Typography sx={{ mt: 0.5, fontSize: 11.5, color: colors.primary }}>Requiere tu decisión</Typography>}
               </Box>
               <Box role="cell" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5 }}>
-                <IconButton onClick={() => onDocument(q)} aria-label={`Descargar documento de la cotización ${q.id}`} sx={{ color: colors.muted }}>
+                <TooltipIconButton onClick={() => onDocument(q)} aria-label={`Descargar documento de la cotización ${q.id}`} sx={{ color: colors.muted }}>
                   <SimCardDownloadOutlinedIcon sx={{ fontSize: 22 }} />
-                </IconButton>
-                <IconButton onClick={() => onOpen(q)} aria-label={`Ver detalle de la cotización ${q.id}`} sx={{ color: colors.primary }}>
+                </TooltipIconButton>
+                <TooltipIconButton onClick={() => onOpen(q)} aria-label={`Ver detalle de la cotización ${q.id}`} sx={{ color: colors.primary }}>
                   <ArrowForwardIosIcon sx={{ fontSize: 18 }} />
-                </IconButton>
+                </TooltipIconButton>
               </Box>
             </Box>
           );

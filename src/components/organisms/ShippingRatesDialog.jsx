@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Button, Dialog, IconButton, InputBase, Typography } from '@mui/material';
+import { Box, Button, Dialog, InputBase, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
@@ -8,6 +8,7 @@ import { REGION_NAMES, communesOf, parseAmount } from '../../utils/seller';
 import { formatThousands } from '../../utils/format';
 import { btnOutlined, btnOutlinedRed, btnPrimary, iconBtn } from '../../utils/sellerStyles';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const h3 = { fontSize: 15, fontWeight: 700, color: colors.ink };
 const help = { mt: 0.5, fontSize: 12.5, color: '#6B7280' };
@@ -74,7 +75,7 @@ export default function ShippingRatesDialog({ rates, onSave, onClose }) {
           <Typography id="rates-title" component="h2" sx={{ fontSize: 20, fontWeight: 700, color: colors.ink }}>Ajustar despachos</Typography>
           <Typography sx={{ mt: 0.5, fontSize: 13.5, color: '#6B7280' }}>Costos de envío (con IVA) por zona geográfica y por peso. La tarifa de una comuna reemplaza la de su región.</Typography>
         </Box>
-        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ mt: -0.5 }}><CloseIcon /></IconButton>
+        <TooltipIconButton onClick={onClose} aria-label="Cerrar" sx={{ mt: -0.5 }}><CloseIcon /></TooltipIconButton>
       </Box>
 
       <Box sx={{ px: 3, pb: 3, overflowY: 'auto', display: 'grid', gap: 3.5 }}>
@@ -104,7 +105,7 @@ export default function ShippingRatesDialog({ rates, onSave, onClose }) {
                 <SelectInput options={communesOf(c.region).map((n) => ({ id: n, name: n }))} value={c.commune} onChange={(e) => setCommune(i, { commune: e.target.value })} placeholder="Comuna" ariaLabel={`Comuna de la excepción ${i + 1}`} disabled={!c.region} sx={compactSelect} />
                 <Amount value={c.estandar} onChange={(v) => setCommune(i, { estandar: v })} label={`Estándar de la excepción ${i + 1}`} />
                 <Amount value={c.express} onChange={(v) => setCommune(i, { express: v })} label={`Express de la excepción ${i + 1}`} />
-                <IconButton aria-label={`Quitar excepción ${i + 1}`} onClick={() => setCommunes((list) => list.filter((_, j) => j !== i))} sx={{ ...iconBtn, width: 38, height: 38, color: colors.primary }}><DeleteOutlinedIcon /></IconButton>
+                <TooltipIconButton aria-label={`Quitar excepción ${i + 1}`} onClick={() => setCommunes((list) => list.filter((_, j) => j !== i))} sx={{ ...iconBtn, width: 38, height: 38, color: colors.primary }}><DeleteOutlinedIcon /></TooltipIconButton>
               </Box>
             ))}
             <Button onClick={() => setCommunes((list) => [...list, { region: '', commune: '', estandar: '', express: '' }])} startIcon={<AddIcon />} sx={{ ...btnOutlinedRed, height: 36, justifySelf: 'start', fontSize: 13 }}>Agregar comuna</Button>

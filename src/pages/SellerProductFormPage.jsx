@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Alert, Box, Button, IconButton, InputBase, Snackbar, Typography } from '@mui/material';
+import { Alert, Box, Button, InputBase, Snackbar, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import SearchIcon from '@mui/icons-material/Search';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
@@ -8,7 +8,6 @@ import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import SellerLayout from '../components/templates/SellerLayout';
 import Breadcrumb from '../components/molecules/Breadcrumb';
 import TextInput from '../components/atoms/TextInput';
-import SelectInput from '../components/atoms/SelectInput';
 import CategorySelect from '../components/molecules/CategorySelect';
 import ItemThumb from '../components/atoms/ItemThumb';
 import ImageDropzone from '../components/molecules/ImageDropzone';
@@ -19,6 +18,8 @@ import { CRITICAL_STOCK, hasValidCategory, norm, parseAmount, toLocalInput } fro
 import { formatPrice, formatThousands } from '../utils/format';
 import { btnOutlined, btnOutlinedRed, btnPrimary, iconBtn } from '../utils/sellerStyles';
 import { colors } from '../utils/theme';
+import TooltipIconButton from '../components/atoms/TooltipIconButton';
+import { LIMITS } from '../utils/limits';
 
 const label = { display: 'block', mb: 1, fontSize: 15, fontWeight: 600, color: colors.ink };
 const req = <Box component="span" sx={{ color: colors.primary, ml: 0.75 }}>*</Box>;
@@ -208,7 +209,7 @@ export default function SellerProductFormPage() {
             </Box>
             <Box>
               <Typography component="label" htmlFor="pf-description" sx={label}>Descripción Completa</Typography>
-              <TextInput id="pf-description" multiline minRows={4} value={form.description} onChange={field('description', (x) => x.slice(0, 2000))} placeholder="Detalla las especificaciones técnicas, materiales, usos recomendados y garantía..." sx={textarea} />
+              <TextInput id="pf-description" multiline minRows={4} value={form.description} onChange={field('description', (x) => x.slice(0, LIMITS.description))} placeholder="Detalla las especificaciones técnicas, materiales, usos recomendados y garantía..." sx={textarea} />
             </Box>
           </Box>
         </Section>
@@ -267,7 +268,7 @@ export default function SellerProductFormPage() {
                   <Box role="cell" sx={{ fontWeight: 700 }}>{formatPrice(v.price)}</Box>
                   <Box role="cell">{v.stock} {v.stock === 1 ? 'unidad' : 'unidades'}</Box>
                   <Box role="cell" sx={{ textAlign: 'right' }}>
-                    <IconButton aria-label={`Eliminar variante ${v.sku}`} onClick={() => set('variants')(form.variants.filter((x) => x.sku !== v.sku))} sx={{ ...iconBtn, color: colors.primary }}><DeleteOutlinedIcon /></IconButton>
+                    <TooltipIconButton aria-label={`Eliminar variante ${v.sku}`} onClick={() => set('variants')(form.variants.filter((x) => x.sku !== v.sku))} sx={{ ...iconBtn, color: colors.primary }}><DeleteOutlinedIcon /></TooltipIconButton>
                   </Box>
                 </Box>
               ))}
@@ -310,7 +311,7 @@ export default function SellerProductFormPage() {
                       <Typography sx={{ fontSize: 14, fontWeight: 600, color: colors.ink }}>{i.name}</Typography>
                       <Typography sx={{ fontSize: 11.5, color: '#6B7280' }}>SKU: {i.sku}</Typography>
                     </Box>
-                    <IconButton onClick={() => set('related')(form.related.filter((r) => r !== i.id))} aria-label={`Quitar ${i.name}`} sx={{ color: '#4B5563' }}><HighlightOffOutlinedIcon /></IconButton>
+                    <TooltipIconButton onClick={() => set('related')(form.related.filter((r) => r !== i.id))} aria-label={`Quitar ${i.name}`} sx={{ color: '#4B5563' }}><HighlightOffOutlinedIcon /></TooltipIconButton>
                   </Box>
                 ))}
               </Box>

@@ -1,9 +1,10 @@
 import { Fragment } from 'react';
-import { Box, Button, Dialog, DialogContent, DialogTitle, IconButton, Typography } from '@mui/material';
+import { Box, Button, Dialog, DialogContent, DialogTitle, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { dayKey, formatClock, formatDayLabel } from '../../utils/messageDates';
 import { colors } from '../../utils/theme';
+import TooltipIconButton from '../atoms/TooltipIconButton';
 
 const small = { height: 28, px: 1.25, borderRadius: '6px', fontFamily: 'inherit', fontSize: 12, fontWeight: 600, textTransform: 'none', whiteSpace: 'nowrap' };
 
@@ -20,7 +21,7 @@ export default function ConversationAuditDialog({ conversation, hiddenOf, onHide
           <Typography id="audit-title" component="span" sx={{ display: 'block', fontSize: 19, fontWeight: 600, color: colors.ink, overflowWrap: 'anywhere' }}>{client} ↔ {seller}</Typography>
           <Typography component="span" sx={{ display: 'block', fontSize: 13, color: colors.muted }}>Cliente · {sellerRole} — {messages.length} {messages.length === 1 ? 'mensaje' : 'mensajes'}. Vista de auditoría: los participantes no ven que fue revisada.</Typography>
         </Box>
-        <IconButton aria-label="Cerrar" onClick={onClose} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></IconButton>
+        <TooltipIconButton aria-label="Cerrar" onClick={onClose} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></TooltipIconButton>
       </DialogTitle>
       <DialogContent dividers sx={{ borderColor: '#EEF0F2', bgcolor: '#FCFCFC', display: 'grid', gap: 1.5, alignContent: 'start' }}>
         {messages.map((m, i) => {
