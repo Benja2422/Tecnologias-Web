@@ -4,11 +4,11 @@ Grupo 5 - Sección 2
 
 
 Integrantes:
+-Mateo Villaroel
 -Joaquín Barría
 -Sebastián Cadagán
 -Benjamín Hernandez 
 -Francisco Rivera
--Mateo Villaroel
 -Sebastian Jaramillo
 -Sebastian Gunkel
 
