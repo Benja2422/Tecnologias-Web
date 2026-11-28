@@ -1,10 +1,12 @@
-import { Box } from '@mui/material';
+import { useSyncExternalStore } from 'react';
+import { Alert, Box } from '@mui/material';
 import Header from '../organisms/Header';
 import Footer from '../organisms/Footer';
 import SellerSidebar from '../organisms/SellerSidebar';
 import SellerTopBar from '../organisms/SellerTopBar';
 import { currentUser } from '../../utils/mockCatalog';
 import { mockProfile } from '../../utils/mockProfile';
+import { getCompaniesAdminState, subscribeCompaniesAdmin } from '../../utils/companiesAdmin';
 
 const SELLER_BG = '#F8F8FA';
 
@@ -15,12 +17,19 @@ const SELLER_BG = '#F8F8FA';
  */
 export default function SellerLayout({ crumbs, action, aside, plain = false, children }) {
   const header = <Header user={{ ...currentUser, name: mockProfile.fullName }} />;
+  // La administración puede suspender la empresa del panel (ver /admin/empresas)
+  const suspended = useSyncExternalStore(subscribeCompaniesAdmin, getCompaniesAdminState, getCompaniesAdminState).suspended.panel;
+  const banner = suspended && (
+    <Alert severity="error" sx={{ mb: 3 }}>
+      <b>Tu empresa está suspendida por la administración</b> ({suspended.reason}). Tus publicaciones no se muestran en la tienda. Escribe a soporte para reactivarla.
+    </Alert>
+  );
 
   if (plain) {
     return (
       <Box sx={{ minHeight: '100vh', width: '100%', display: 'flex', flexDirection: 'column', bgcolor: SELLER_BG, textAlign: 'left' }}>
         {header}
-        <Box component="main" sx={{ flex: 1, width: '100%', maxWidth: 1440, mx: 'auto', px: { xs: 2, md: 10 }, pt: 4, pb: 10 }}>{children}</Box>
+        <Box component="main" sx={{ flex: 1, width: '100%', maxWidth: 1440, mx: 'auto', px: { xs: 2, md: 10 }, pt: 4, pb: 10 }}>{banner}{children}</Box>
         <Footer />
       </Box>
     );
@@ -34,7 +43,7 @@ export default function SellerLayout({ crumbs, action, aside, plain = false, chi
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', bgcolor: SELLER_BG }}>
           <SellerTopBar crumbs={[{ label: 'Panel de Emprendedor', href: '/emprendedor' }, ...crumbs]} action={action} />
           <Box component="main" sx={{ flex: 1, minWidth: 0, px: { xs: 2, md: 5 }, pt: { xs: 3, md: 5 }, pb: 8 }}>
-            <Box sx={{ maxWidth: 1400 }}>{children}</Box>
+            <Box sx={{ maxWidth: 1400 }}>{banner}{children}</Box>
           </Box>
         </Box>
         {aside}

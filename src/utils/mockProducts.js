@@ -5,6 +5,7 @@ import { laptops } from './mockLaptops';
 import { audioProducts } from './mockAudio';
 import { cableImage } from './mockCart';
 import { applyOverride, createdOf, isPublic } from './catalogAdmin';
+import { isSellerSuspended } from './companiesAdmin';
 import sonyNegro from '../assets/products/sony-wh1000xm5-negro.png';
 import sonyPlata from '../assets/products/sony-wh1000xm5-plata.png';
 import sonyAzul from '../assets/products/sony-wh1000xm5-azul.png';
@@ -116,7 +117,8 @@ const registry = new Map(
 
 // Catálogo vigente: el de ejemplo + lo creado por el administrador, con sus cambios (ver utils/catalogAdmin)
 const allProducts = () => [...registry.values(), ...createdOf('producto').map(buildSimpleProduct)].map((p) => applyOverride(`p:${p.id}`, p));
-const publicProducts = () => allProducts().filter((p) => isPublic(`p:${p.id}`));
+// (sin los suspendidos o dados de baja, ni los de tiendas suspendidas)
+const publicProducts = () => allProducts().filter((p) => isPublic(`p:${p.id}`) && !isSellerSuspended(p.seller?.name));
 
 /** Todos los productos, incluso suspendidos o dados de baja (panel de administración). */
 export const getAdminProducts = () => allProducts();

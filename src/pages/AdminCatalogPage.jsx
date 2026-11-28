@@ -129,7 +129,7 @@ export default function AdminCatalogPage() {
     { header: 'Precio', value: (r) => r.price },
     { header: 'Stock', value: (r) => r.stock ?? '' },
     { header: 'Estado', value: (r) => r.status },
-    { header: 'Motivo suspensión', value: (r) => r.suspended?.reason ?? '' },
+    { header: 'Motivo suspensión', value: (r) => r.suspended?.reason ?? (r.storeSuspended ? 'Tienda suspendida' : '') },
   ]);
 
   return (
@@ -219,6 +219,7 @@ export default function AdminCatalogPage() {
                         <SellerChip label={r.status} tone={STATUS_TONE[r.status]} dot />
                       </Box>
                       {r.suspended && <Typography sx={{ mt: 0.5, fontSize: 11.5, color: '#6B7280', lineHeight: 1.3 }}>{r.suspended.reason}</Typography>}
+                      {!r.suspended && r.storeSuspended && <Typography sx={{ mt: 0.5, fontSize: 11.5, color: '#6B7280', lineHeight: 1.3 }}>Tienda suspendida</Typography>}
                     </TableCell>
                     <TableCell sx={{ ...cell, opacity: 1 }} align="right">
                       <Box sx={{ display: 'inline-flex', gap: 0.25 }}>

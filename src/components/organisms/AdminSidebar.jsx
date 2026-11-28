@@ -1,6 +1,9 @@
 import { Box, Button, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
+import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
+import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
+import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
@@ -12,14 +15,16 @@ import Wordmark from '../atoms/Wordmark';
 import AdminBadge from '../atoms/AdminBadge';
 import { colors } from '../../utils/theme';
 
-// Dashboard se agregará más adelante
 const ITEMS = [
+  { label: 'Dashboard', to: '/admin', icon: <DashboardOutlinedIcon />, exact: true },
   { label: 'Usuarios', to: '/admin/usuarios', icon: <PeopleOutlinedIcon /> },
+  { label: 'Empresas', to: '/admin/empresas', icon: <StorefrontOutlinedIcon /> },
   { label: 'Productos y Servicios', to: '/admin/productos', icon: <Inventory2OutlinedIcon /> },
   { label: 'Pedidos y Ventas', to: '/admin/pedidos', icon: <ReceiptLongOutlinedIcon /> },
   { label: 'Cotizaciones', to: '/admin/cotizaciones', icon: <RequestQuoteOutlinedIcon /> },
   { label: 'Categorías', to: '/admin/categorias', icon: <AccountTreeOutlinedIcon /> },
   { label: 'Moderación', to: '/admin/moderacion', icon: <ShieldOutlinedIcon /> },
+  { label: 'Consultas', to: '/admin/consultas', icon: <QueryStatsOutlinedIcon /> },
 ];
 
 export default function AdminSidebar() {

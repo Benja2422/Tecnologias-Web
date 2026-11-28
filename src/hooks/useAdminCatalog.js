@@ -2,6 +2,7 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useSeller } from '../contexts/SellerContext';
 import { useCategories } from '../contexts/CategoriesContext';
 import { getCatalogAdminState, subscribeCatalogAdmin, updateCatalogAdmin } from '../utils/catalogAdmin';
+import { getCompaniesAdminState, isSellerSuspended, sellerSuspension, subscribeCompaniesAdmin } from '../utils/companiesAdmin';
 import { getAdminProducts } from '../utils/mockProducts';
 import { getAdminServices } from '../utils/mockServices';
 import { slugify } from '../utils/categoryTree';
@@ -10,7 +11,7 @@ import { SELLER, itemStock, offerStatus } from '../utils/seller';
 /** Estado de una publicación para el administrador. */
 export function publicationStatus(row) {
   if (row.removed) return 'Dado de baja';
-  if (row.suspended) return 'Suspendido';
+  if (row.suspended || row.storeSuspended) return 'Suspendido';
   if (row.draft) return 'Borrador';
   if (row.kind === 'producto' && row.stock === 0) return 'Sin stock';
   return 'Publicado';
@@ -28,6 +29,7 @@ const stamp = (reason, note) => ({ reason, note: (note ?? '').trim(), at: new Da
  */
 export function useAdminCatalog() {
   const store = useSyncExternalStore(subscribeCatalogAdmin, getCatalogAdminState, getCatalogAdminState);
+  const companies = useSyncExternalStore(subscribeCompaniesAdmin, getCompaniesAdminState, getCompaniesAdminState);
   const { allItems, profile, saveItem, deleteItem } = useSeller();
   const { trees } = useCategories(); // vuelve a calcular si cambia el árbol
   const panelSeller = profile?.company?.name || SELLER.name;
@@ -43,7 +45,7 @@ export function useAdminCatalog() {
         stock: kind === 'servicio' ? null : hasVariants ? p.variants.reduce((s, v) => s + v.stock, 0) : (p.stock ?? 0),
         hasVariants, image: kind === 'servicio' ? p.image : p.images?.[0]?.src ?? null,
         href: kind === 'producto' ? `/producto/${p.id}` : `/categorias/${p.categoryId}`,
-        suspended: store.suspended[key] ?? null, removed: store.deleted.includes(key), draft: false,
+        suspended: store.suspended[key] ?? null, storeSuspended: isSellerSuspended(p.seller?.name), removed: store.deleted.includes(key), draft: false,
         created: store.created.some((c) => c.id === p.id),
       };
     };
@@ -54,7 +56,7 @@ export function useAdminCatalog() {
         price: offer ? offer.price : it.price, basePrice: it.price, originalPrice: offer ? it.price : null,
         stock: it.kind === 'producto' ? itemStock(it) : null, hasVariants: Boolean(it.variants?.length),
         image: it.images?.[0]?.src ?? null, href: null,
-        suspended: it.suspended ?? null, removed: Boolean(it.retired), draft: Boolean(it.draft), raw: it,
+        suspended: it.suspended ?? null, storeSuspended: Boolean(sellerSuspension('panel')), removed: Boolean(it.retired), draft: Boolean(it.draft), raw: it,
       };
     };
     return [
@@ -62,7 +64,7 @@ export function useAdminCatalog() {
       ...getAdminServices().map(fromStore('s', 'servicio')),
       ...allItems.map(fromPanel),
     ].map((r) => ({ ...r, status: publicationStatus(r) }));
-  }, [store, allItems, panelSeller, trees]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [store, companies, allItems, panelSeller, trees]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setOverride = (key, patch) => updateCatalogAdmin((s) => ({ ...s, overrides: { ...s.overrides, [key]: { ...s.overrides[key], ...patch } } }));
 

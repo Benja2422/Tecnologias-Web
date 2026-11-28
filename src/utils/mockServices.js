@@ -2,6 +2,7 @@
 import { featuredServices } from './mockCatalog';
 import { getCategoryScopeIds } from './mockCategories';
 import { applyOverride, createdOf, isPublic } from './catalogAdmin';
+import { isSellerSuspended } from './companiesAdmin';
 
 const categoryByServiceId = {
   s1: 'serv-otros',
@@ -34,7 +35,7 @@ const services = [
 
 // Catálogo vigente: el de ejemplo + lo creado por el administrador, con sus cambios (ver utils/catalogAdmin)
 const allServices = () => [...services, ...createdOf('servicio').map((s) => ({ image: null, rating: 0, ...s }))].map((s) => applyOverride(`s:${s.id}`, s));
-const publicServices = () => allServices().filter((s) => isPublic(`s:${s.id}`));
+const publicServices = () => allServices().filter((s) => isPublic(`s:${s.id}`) && !isSellerSuspended(s.seller?.name));
 
 /** Todos los servicios, incluso suspendidos o dados de baja (panel de administración). */
 export const getAdminServices = () => allServices();

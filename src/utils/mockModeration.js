@@ -1,5 +1,7 @@
 // Contenido de otros usuarios y tiendas de la plataforma para el panel de moderación del administrador.
 // Se suma a lo que generan las vistas de cliente y emprendedor. Reemplazar por src/services cuando exista el backend.
+import { historyReviews } from './mockOrderHistory';
+
 const now = Date.now();
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -45,9 +47,12 @@ export const platformConversations = [
 ];
 
 /** Reseñas de otras tiendas. */
-export const platformReviews = [
+const recentReviews = [
   { id: 'RES-650', createdAt: ago(1 * DAY), buyer: 'Rodrigo Pizarro', seller: 'TecnoPlus Ltda.', target: 'Notebook Lenovo IdeaPad 3', rating: 1, comment: 'Vendedor estafador, son unos ladrones y unos inútiles. No compren aquí.' },
   { id: 'RES-644', createdAt: ago(2 * DAY), buyer: 'Fernanda Muñoz', seller: 'Libros Austral', target: 'Saga Fundación (3 tomos)', rating: 5, comment: 'Llegaron impecables y antes de lo esperado.' },
   { id: 'RES-631', createdAt: ago(5 * DAY), buyer: 'promo_ofertas', seller: 'ElectroHogar SpA', target: 'Hervidor Eléctrico 1,7 L', rating: 5, comment: 'Excelente!! visita ofertas-increibles.cl para descuentos en toda la tienda' },
   { id: 'RES-622', createdAt: ago(9 * DAY), buyer: 'Ignacio Vera', seller: 'CleanPro SpA', target: 'Limpieza profunda de hogar', rating: 4, comment: 'Muy prolijos, solo llegaron 20 minutos tarde.' },
 ];
+
+/** Reseñas recientes de ejemplo + las de los pedidos del historial generado. */
+export const platformReviews = [...recentReviews, ...historyReviews];

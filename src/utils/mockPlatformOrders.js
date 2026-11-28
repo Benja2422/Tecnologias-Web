@@ -1,4 +1,6 @@
 // Pedidos de otras tiendas de la plataforma (vista del administrador). Reemplazar por src/services.
+import { historyOrders } from './mockOrderHistory';
+
 const now = Date.now();
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -6,7 +8,7 @@ const ago = (ms) => new Date(now - ms).toISOString();
 const line = (name, quantity, unitPrice, kind = 'producto') => ({ name, quantity, unitPrice, kind });
 const steps = (start, n) => Object.fromEntries(['confirmado', 'preparando', 'enviado', 'entregado'].slice(0, n).map((k, i) => [k, ago(start - i * 10 * HOUR)]));
 
-export const platformOrders = [
+const recentOrders = [
   {
     id: 'TM-8840', createdAt: ago(3 * HOUR), buyer: 'Valentina Rojas', seller: 'Muebles del Sur',
     items: [line('Escritorio de Roble 120 cm', 1, 189990)], shippingName: 'Despacho estándar', shippingCost: 9990,
@@ -58,3 +60,9 @@ export const platformOrders = [
     timeline: steps(40 * DAY, 1), carrier: null, tracking: null, returns: [], cancelled: { reason: 'Solicitud del cliente', note: '', at: ago(39 * DAY) },
   },
 ];
+
+// "Calle 123, Comuna, Región" → { commune, region }
+const place = (address) => { const parts = address.split(',').map((x) => x.trim()); return { commune: parts.at(-2) ?? null, region: parts.at(-1) ?? null }; };
+
+/** Pedidos recientes de ejemplo + el historial generado de los últimos 6 meses. */
+export const platformOrders = [...recentOrders.map((o) => ({ ...place(o.address), ...o })), ...historyOrders];

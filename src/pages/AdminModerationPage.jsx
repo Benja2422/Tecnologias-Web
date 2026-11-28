@@ -73,7 +73,7 @@ export default function AdminModerationPage() {
   const term = norm(query.trim());
   const matches = (text) => !term || norm(text).includes(term);
 
-  let rows = [];
+  let rows;
   if (tab === 'preguntas') {
     rows = questions
       .filter((q) => (!filter || (filter === 'oculto' ? isHidden(q.key) : q.status === filter)) && matches(`${q.text} ${q.product} ${q.seller} ${q.buyer} ${q.id}`))

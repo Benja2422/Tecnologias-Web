@@ -4,6 +4,10 @@ import AdminModerationPage from '../pages/AdminModerationPage';
 import AdminCatalogPage from '../pages/AdminCatalogPage';
 import AdminOrdersPage from '../pages/AdminOrdersPage';
 import AdminQuotationsPage from '../pages/AdminQuotationsPage';
+import AdminDashboardPage from '../pages/AdminDashboardPage';
+import AdminQueriesPage from '../pages/AdminQueriesPage';
+import AdminCompaniesPage from '../pages/AdminCompaniesPage';
+import AdminQueryReportPage from '../pages/AdminQueryReportPage';
 import AdminReceiptPage from '../pages/AdminReceiptPage';
 import AdminSalesReportPage from '../pages/AdminSalesReportPage';
 import { useCategories } from '../contexts/CategoriesContext';
@@ -71,8 +75,11 @@ export default function AppRoutes() {
       <Route path="/devoluciones/:claimId" element={<ClaimDetailPage />} />
       <Route path="/vender" element={<Navigate to="/emprendedor" replace />} />
       <Route path="/emprendedor/*" element={<SellerRoutes />} />
-      <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
+      <Route path="/admin" element={<AdminDashboardPage />} />
       <Route path="/admin/usuarios" element={<AdminUsersPage />} />
+      <Route path="/admin/empresas" element={<AdminCompaniesPage />} />
+      <Route path="/admin/consultas" element={<AdminQueriesPage />} />
+      <Route path="/admin/consultas/reporte" element={<AdminQueryReportPage />} />
       <Route path="/admin/productos" element={<AdminCatalogPage />} />
       <Route path="/admin/pedidos" element={<AdminOrdersPage />} />
       <Route path="/admin/cotizaciones" element={<AdminQuotationsPage />} />
