@@ -1,17 +1,20 @@
+using backend.Data;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers;
 
-/// <summary>Endpoint de prueba para verificar que la API responde (ping desde otra máquina).</summary>
+/// <summary>Prueba de vida de la API y de la conexión con la base (para el ping desde otra máquina).</summary>
 [ApiController]
 [Route("api/[controller]")]
-public class HealthController : ControllerBase
+public class HealthController(TodoMartContext db) : ControllerBase
 {
     [HttpGet]
-    public IActionResult Get() => Ok(new
+    public async Task<IActionResult> Get() => Ok(new
     {
         status = "ok",
         servicio = "TodoMart API",
-        fecha = DateTime.UtcNow
+        baseDeDatos = await db.Database.CanConnectAsync() ? "conectada" : "sin conexión",
+        maquina = Environment.MachineName,
+        fecha = DateTime.UtcNow,
     });
 }

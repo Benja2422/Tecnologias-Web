@@ -1,6 +1,21 @@
-@backend_HostAddress = http://localhost:5000
+# Pruebas rápidas desde VS Code / Visual Studio. Para la entrega se usa la colección de Postman.
+@api = http://localhost:5000
 
-GET {{backend_HostAddress}}/api/health
-Accept: application/json
+GET {{api}}/api/health
 
 ###
+# Login (demo: admin 15975348-4, emprendedor 19464764-6, cliente 16875913-4; contraseña TodoMart2026)
+# @name login
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{ "rut": "16875913-4", "contrasena": "TodoMart2026" }
+
+###
+@token = {{login.response.body.$.token}}
+
+GET {{api}}/api/direcciones
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/api/categorias?tipo=Producto
