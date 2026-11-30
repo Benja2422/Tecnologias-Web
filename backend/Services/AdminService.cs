@@ -31,10 +31,8 @@ public class AdminService(TodoMartContext db, IPublicacionService publicaciones,
     private const string Vend = "COALESCE((SELECT e.nombre FROM empresa e WHERE e.usuario_id = {0} ORDER BY e.rut LIMIT 1), {1}.nombre || ' ' || {1}.apellido)";
     private static string V(string run, string alias) => string.Format(Vend, run, alias);
 
-    // ---------- Publicaciones ----------
-    public Task<List<PublicacionAdminDto>> PublicacionesAsync() => CargarPublicaciones(null);
-
-    private Task<List<PublicacionAdminDto>> CargarPublicaciones(int? id) => db.Database.SqlQueryRaw<PublicacionAdminDto>($"""
+    // SQL fijo armado una sola vez (sin datos del usuario; los valores van como parámetros @p0)
+    private static readonly string SqlPublicaciones = $"""
         SELECT p.publicacion_id AS "Id", p.nombre AS "Nombre", p.estado AS "Estado", p.motivo_moderacion AS "MotivoModeracion",
                CASE WHEN c.tipo = 'S' THEN 'Servicio' ELSE 'Producto' END AS "Tipo", p.categoria_id AS "CategoriaId",
                COALESCE(i.precio, 0) AS "Precio", CASE WHEN i.item_id IS NULL THEN 0 ELSE F_PRECIO_VIGENTE(i.item_id) END AS "PrecioVigente", ip.stock AS "Stock",
@@ -49,7 +47,45 @@ public class AdminService(TodoMartContext db, IPublicacionService publicaciones,
         LEFT JOIN item_producto ip ON ip.item_id = i.item_id
         WHERE (@p0::int IS NULL OR p.publicacion_id = @p0::int)
         ORDER BY p.publicacion_id DESC
-        """, (object?)id ?? DBNull.Value).ToListAsync();
+        """;
+
+    private static readonly string SqlPreguntas = $"""
+        SELECT q.pregunta_id AS "Id", q.fecha_pregunta AS "Fecha", uc.nombre || ' ' || uc.apellido AS "Cliente",
+               {V("p.usuario_id", "uv")} AS "Vendedor", p.usuario_id AS "VendedorRut", p.nombre AS "Producto",
+               q.texto_pregunta AS "Texto", q.texto_respuesta AS "Respuesta", q.fecha_respuesta AS "FechaRespuesta",
+               q.oculta AS "Oculta", q.motivo_moderacion AS "Motivo"
+        FROM pregunta q JOIN publicacion p ON p.publicacion_id = q.publicacion_id
+        JOIN usuario uc ON uc.run = q.usuario_id JOIN usuario uv ON uv.run = p.usuario_id
+        ORDER BY q.fecha_pregunta DESC
+        """;
+
+    private static readonly string SqlMensajes = $"""
+        SELECT m.mensaje_id AS "Id", m.fecha_envio AS "Fecha", m.contenido AS "Contenido",
+               r.run AS "RemitenteRut", {V("r.run", "r")} AS "Remitente", (r.tipo IN ('V', 'A')) AS "RemitenteVende",
+               d.run AS "DestinatarioRut", {V("d.run", "d")} AS "Destinatario", (d.tipo IN ('V', 'A')) AS "DestinatarioVende",
+               CASE WHEN EXISTS (SELECT 1 FROM empresa e WHERE e.usuario_id IN (r.run, d.run)) THEN 'Empresa' ELSE 'Emprendedor' END AS "RolVendedor",
+               m.oculto AS "Oculto", m.motivo_moderacion AS "Motivo"
+        FROM mensaje m JOIN usuario r ON r.run = m.remitente_id JOIN usuario d ON d.run = m.destinatario_id
+        ORDER BY m.fecha_envio, m.mensaje_id
+        """;
+
+    private static readonly string SqlResenas = $"""
+        SELECT 'i-' || ci.usuario_id || '-' || ci.item_id AS "Id", ci.fecha AS "Fecha", uc.nombre || ' ' || uc.apellido AS "Cliente",
+               {V("p.usuario_id", "uv")} AS "Vendedor", p.nombre AS "Objetivo", ci.puntaje AS "Puntaje", ci.comentario AS "Comentario",
+               ci.oculta AS "Oculta", ci.motivo_moderacion AS "Motivo"
+        FROM calificacion_item ci JOIN item i ON i.item_id = ci.item_id JOIN publicacion p ON p.publicacion_id = i.publicacion_id
+        JOIN usuario uc ON uc.run = ci.usuario_id JOIN usuario uv ON uv.run = p.usuario_id
+        UNION ALL
+        SELECT 'v-' || cv.usuario_calificador_id || '-' || cv.usuario_calificado_id, cv.fecha, uc.nombre || ' ' || uc.apellido,
+               {V("uv.run", "uv")}, 'Tienda ' || {V("uv.run", "uv")}, cv.puntaje, cv.comentario, cv.oculta, cv.motivo_moderacion
+        FROM calificacion_vendedor cv JOIN usuario uc ON uc.run = cv.usuario_calificador_id JOIN usuario uv ON uv.run = cv.usuario_calificado_id
+        ORDER BY 2 DESC
+        """;
+
+    // ---------- Publicaciones ----------
+    public Task<List<PublicacionAdminDto>> PublicacionesAsync() => CargarPublicaciones(null);
+
+    private Task<List<PublicacionAdminDto>> CargarPublicaciones(int? id) => db.Database.SqlQueryRaw<PublicacionAdminDto>(SqlPublicaciones, (object?)id ?? DBNull.Value).ToListAsync();
 
     private async Task<PublicacionAdminDto> Publicacion(int id) =>
         (await CargarPublicaciones(id)).FirstOrDefault() ?? throw ApiException.NoEncontrado("La publicación no existe");
@@ -188,36 +224,9 @@ public class AdminService(TodoMartContext db, IPublicacionService publicaciones,
     // ---------- Moderación ----------
     public async Task<ModeracionDto> ModeracionAsync() => new()
     {
-        Preguntas = await db.Database.SqlQueryRaw<PreguntaAdminDto>($"""
-            SELECT q.pregunta_id AS "Id", q.fecha_pregunta AS "Fecha", uc.nombre || ' ' || uc.apellido AS "Cliente",
-                   {V("p.usuario_id", "uv")} AS "Vendedor", p.usuario_id AS "VendedorRut", p.nombre AS "Producto",
-                   q.texto_pregunta AS "Texto", q.texto_respuesta AS "Respuesta", q.fecha_respuesta AS "FechaRespuesta",
-                   q.oculta AS "Oculta", q.motivo_moderacion AS "Motivo"
-            FROM pregunta q JOIN publicacion p ON p.publicacion_id = q.publicacion_id
-            JOIN usuario uc ON uc.run = q.usuario_id JOIN usuario uv ON uv.run = p.usuario_id
-            ORDER BY q.fecha_pregunta DESC
-            """).ToListAsync(),
-        Mensajes = await db.Database.SqlQueryRaw<MensajeAdminDto>($"""
-            SELECT m.mensaje_id AS "Id", m.fecha_envio AS "Fecha", m.contenido AS "Contenido",
-                   r.run AS "RemitenteRut", {V("r.run", "r")} AS "Remitente", (r.tipo IN ('V', 'A')) AS "RemitenteVende",
-                   d.run AS "DestinatarioRut", {V("d.run", "d")} AS "Destinatario", (d.tipo IN ('V', 'A')) AS "DestinatarioVende",
-                   CASE WHEN EXISTS (SELECT 1 FROM empresa e WHERE e.usuario_id IN (r.run, d.run)) THEN 'Empresa' ELSE 'Emprendedor' END AS "RolVendedor",
-                   m.oculto AS "Oculto", m.motivo_moderacion AS "Motivo"
-            FROM mensaje m JOIN usuario r ON r.run = m.remitente_id JOIN usuario d ON d.run = m.destinatario_id
-            ORDER BY m.fecha_envio, m.mensaje_id
-            """).ToListAsync(),
-        Resenas = await db.Database.SqlQueryRaw<ResenaAdminDto>($"""
-            SELECT 'i-' || ci.usuario_id || '-' || ci.item_id AS "Id", ci.fecha AS "Fecha", uc.nombre || ' ' || uc.apellido AS "Cliente",
-                   {V("p.usuario_id", "uv")} AS "Vendedor", p.nombre AS "Objetivo", ci.puntaje AS "Puntaje", ci.comentario AS "Comentario",
-                   ci.oculta AS "Oculta", ci.motivo_moderacion AS "Motivo"
-            FROM calificacion_item ci JOIN item i ON i.item_id = ci.item_id JOIN publicacion p ON p.publicacion_id = i.publicacion_id
-            JOIN usuario uc ON uc.run = ci.usuario_id JOIN usuario uv ON uv.run = p.usuario_id
-            UNION ALL
-            SELECT 'v-' || cv.usuario_calificador_id || '-' || cv.usuario_calificado_id, cv.fecha, uc.nombre || ' ' || uc.apellido,
-                   {V("uv.run", "uv")}, 'Tienda ' || {V("uv.run", "uv")}, cv.puntaje, cv.comentario, cv.oculta, cv.motivo_moderacion
-            FROM calificacion_vendedor cv JOIN usuario uc ON uc.run = cv.usuario_calificador_id JOIN usuario uv ON uv.run = cv.usuario_calificado_id
-            ORDER BY 2 DESC
-            """).ToListAsync(),
+        Preguntas = await db.Database.SqlQueryRaw<PreguntaAdminDto>(SqlPreguntas).ToListAsync(),
+        Mensajes = await db.Database.SqlQueryRaw<MensajeAdminDto>(SqlMensajes).ToListAsync(),
+        Resenas = await db.Database.SqlQueryRaw<ResenaAdminDto>(SqlResenas).ToListAsync(),
     };
 
     /// <summary>tipo: pregunta | mensaje | resena. Ocultar exige motivo (CHECK de la base en MENSAJE).</summary>
