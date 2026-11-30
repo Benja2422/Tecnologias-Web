@@ -24,6 +24,7 @@ const TONE = { Bajo: 'red', 'Límite alcanzado': 'orange', Suficiente: 'green' }
 export default function SellerInventoryPage() {
   const [params] = useSearchParams();
   const { items, adjustStock, stockUpdatedAt } = useSeller();
+  const [saveError, setSaveError] = useState('');
   const [query, setQuery] = useState('');
   const [alert, setAlert] = useState(ALERTS.some((a) => a.id === params.get('alerta')) ? params.get('alerta') : null);
   const [page, setPage] = useState(1);
@@ -37,10 +38,13 @@ export default function SellerInventoryPage() {
   const filtered = rows.filter((r) => (!alertName || stockAlert(r.stock, r.minStock) === alertName) && (!q || norm(`${r.name} ${r.variant ?? ''}`).includes(q) || norm(r.sku).includes(q)));
   const view = paginate(filtered, page, PAGE_SIZE);
 
-  const save = ({ stock, minStock, mode, quantity, note }) => {
-    console.log('[Emprendedor] Ajustar stock:', { itemId: editing.itemId, sku: editing.sku, antes: editing.stock, despues: stock, minStock, mode, quantity, note });
-    adjustStock(editing.itemId, editing.variantSku, { stock, minStock });
-    setToast(`Stock de ${editing.sku} actualizado a ${stock} unidades.`);
+  const save = async ({ stock, minStock }) => {
+    try {
+      await adjustStock(editing.itemId, editing.variantSku, { stock, minStock }); // se guarda en la API
+      setToast(`Stock de ${editing.sku || 'producto'} actualizado a ${stock} unidades.`);
+    } catch (err) {
+      setSaveError(err.message);
+    }
     setEditing(null);
   };
 
@@ -99,6 +103,9 @@ export default function SellerInventoryPage() {
       {editing && <StockAdjustDialog row={editing} onSave={save} onClose={() => setEditing(null)} />}
       <Snackbar open={Boolean(toast)} autoHideDuration={3500} onClose={() => setToast('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="success" variant="filled" onClose={() => setToast('')}>{toast}</Alert>
+      </Snackbar>
+      <Snackbar open={Boolean(saveError)} autoHideDuration={6000} onClose={() => setSaveError('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity="error" variant="filled" onClose={() => setSaveError('')}>{saveError}</Alert>
       </Snackbar>
     </SellerLayout>
   );

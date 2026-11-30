@@ -13,6 +13,7 @@ public class TodoMartContext(DbContextOptions<TodoMartContext> options) : DbCont
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Correo> Correos => Set<Correo>();
     public DbSet<Telefono> Telefonos => Set<Telefono>();
+    public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<Direccion> Direcciones => Set<Direccion>();
     public DbSet<Region> Regiones => Set<Region>();
     public DbSet<Provincia> Provincias => Set<Provincia>();
@@ -39,6 +40,20 @@ public class TodoMartContext(DbContextOptions<TodoMartContext> options) : DbCont
             e.Property(x => x.FechaRegistro).HasColumnName("fecha_registro").HasDefaultValueSql("CURRENT_DATE");
             e.Property(x => x.Estado).HasColumnName("estado").HasMaxLength(16);
             e.Property(x => x.MotivoSuspension).HasColumnName("motivo_suspension").HasMaxLength(256);
+        });
+
+        mb.Entity<Empresa>(e =>
+        {
+            e.ToTable("empresa");
+            e.HasKey(x => x.Rut);
+            e.Property(x => x.Rut).HasColumnName("rut").HasMaxLength(10);
+            e.Property(x => x.Nombre).HasColumnName("nombre").HasMaxLength(32);
+            e.Property(x => x.PaginaWeb).HasColumnName("pagina_web").HasMaxLength(64);
+            e.Property(x => x.GiroEmpresa).HasColumnName("giro_empresa").HasMaxLength(100);
+            e.Property(x => x.Estado).HasColumnName("estado").HasMaxLength(16);
+            e.Property(x => x.MotivoSuspension).HasColumnName("motivo_suspension").HasMaxLength(256);
+            e.Property(x => x.UsuarioId).HasColumnName("usuario_id").HasMaxLength(10);
+            e.HasOne(x => x.Usuario).WithMany(u => u.Empresas).HasForeignKey(x => x.UsuarioId);
         });
 
         mb.Entity<Correo>(e =>

@@ -3,6 +3,7 @@ import { Box, Divider, Menu, MenuItem, Typography } from '@mui/material';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import UserAvatar from '../atoms/UserAvatar';
 import { colors } from '../../utils/theme';
+import { logout as endSession } from '../../services/authService';
 
 const ACCOUNT_LINKS = [
   { label: 'Mi perfil', to: '/perfil' },
@@ -25,7 +26,7 @@ const itemSx = {
 /**
  * Nombre + avatar del usuario que abren un menú desplegable.
  * user: { name, email, roles?: ('entrepreneur' | 'admin')[] }
- * roles: [] oculta los paneles; si no se define, se muestran todos (ver TODO abajo).
+ * roles: paneles que puede abrir (vienen del rol de la sesión).
  */
 export default function UserMenu({ user, onLogout }) {
   const [anchorEl, setAnchorEl] = useState(null);
@@ -33,14 +34,13 @@ export default function UserMenu({ user, onLogout }) {
   const open = Boolean(anchorEl);
   const close = () => setAnchorEl(null);
 
-  // TODO: cuando exista la sesión real (src/contexts), user.roles siempre vendrá definido.
-  // Mientras no lo esté, se muestran todos los paneles para poder navegar durante el desarrollo.
-  const roles = user?.roles ?? PANEL_LINKS.map((p) => p.role);
+  const roles = user?.roles ?? [];
   const panels = PANEL_LINKS.filter((p) => roles.includes(p.role));
 
   const logout = () => {
     close();
-    onLogout?.(); // TODO: limpiar la sesión (src/contexts)
+    onLogout?.();
+    endSession();
     navigate('/login');
   };
 
@@ -109,4 +109,4 @@ export default function UserMenu({ user, onLogout }) {
       </Menu>
     </>
   );
-}
+}

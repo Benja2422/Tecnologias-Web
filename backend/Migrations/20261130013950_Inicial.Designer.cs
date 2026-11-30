@@ -184,6 +184,53 @@ namespace backend.Migrations
                     b.ToTable("direccion", (string)null);
                 });
 
+            modelBuilder.Entity("backend.Models.Empresa", b =>
+                {
+                    b.Property<string>("Rut")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("rut");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("estado");
+
+                    b.Property<string>("GiroEmpresa")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("giro_empresa");
+
+                    b.Property<string>("MotivoSuspension")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("motivo_suspension");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("PaginaWeb")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("pagina_web");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Rut");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("empresa", (string)null);
+                });
+
             modelBuilder.Entity("backend.Models.Item", b =>
                 {
                     b.Property<int>("ItemId")
@@ -522,6 +569,17 @@ namespace backend.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("backend.Models.Empresa", b =>
+                {
+                    b.HasOne("backend.Models.Usuario", "Usuario")
+                        .WithMany("Empresas")
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("backend.Models.Item", b =>
                 {
                     b.HasOne("backend.Models.Publicacion", "Publicacion")
@@ -641,6 +699,8 @@ namespace backend.Migrations
                     b.Navigation("Correos");
 
                     b.Navigation("Direcciones");
+
+                    b.Navigation("Empresas");
 
                     b.Navigation("Publicaciones");
 

@@ -98,7 +98,19 @@ const addressErrors = (a) => {
 
 /** Perfil y Tienda Física: datos de la empresa, del emprendedor, teléfonos y tiendas físicas (ver y actualizar). */
 export default function SellerProfilePage() {
-  const { profile: savedProfile, saveProfile } = useSeller();
+  const { profileReady } = useSeller();
+  if (!profileReady) {
+    return (
+      <SellerLayout crumbs={[{ label: 'Perfil y Tienda Física' }]}>
+        <Typography role="status" sx={{ p: 5, textAlign: 'center', color: colors.muted }}>Cargando perfil…</Typography>
+      </SellerLayout>
+    );
+  }
+  return <ProfileForm />;
+}
+
+function ProfileForm() {
+  const { profile: savedProfile, saveProfile, apiMode } = useSeller();
   const profile = normalizeProfile(savedProfile);
   const [form, setForm] = useState(profile);
   const [errors, setErrors] = useState({});
@@ -114,7 +126,7 @@ export default function SellerProfilePage() {
     const e = {};
     if (!company.name.trim()) e.companyName = 'Ingresa el nombre de la empresa.';
     if (!isValidRut(company.rut)) e.companyRut = 'RUT inválido: revisa el dígito verificador.';
-    if (!isValidEmail(company.email)) e.companyEmail = 'Ingresa un correo válido.';
+    if ((!apiMode || company.email) && !isValidEmail(company.email)) e.companyEmail = 'Ingresa un correo válido.';
     if (company.website.trim() && !isValidUrl(company.website)) e.companyWebsite = 'Ingresa una dirección web válida.';
     const companyPhones = company.phones.map((p) => (isValidChileanPhone(p) ? undefined : 'Teléfono inválido (9 dígitos).'));
     if (companyPhones.some(Boolean)) e.companyPhones = companyPhones;
@@ -122,10 +134,11 @@ export default function SellerProfilePage() {
     if (storeErrors.some((x) => Object.keys(x).length)) e.stores = storeErrors;
     if (!owner.name.trim()) e.ownerName = 'Ingresa tu nombre.';
     if (!isValidRut(owner.run)) e.ownerRun = 'RUN inválido: revisa el dígito verificador.';
-    if (!isValidEmail(owner.email)) e.ownerEmail = 'Ingresa un correo válido.';
+    if ((!apiMode || owner.email) && !isValidEmail(owner.email)) e.ownerEmail = 'Ingresa un correo válido.';
     const ownerPhones = owner.phones.map((p) => (isValidChileanPhone(p) ? undefined : 'Teléfono inválido (9 dígitos).'));
     if (ownerPhones.some(Boolean)) e.ownerPhones = ownerPhones;
-    const oa = addressErrors(owner.address); if (Object.keys(oa).length) e.ownerAddress = oa;
+    // Con la API, la dirección del emprendedor se administra en "Mis direcciones"
+    const oa = apiMode ? {} : addressErrors(owner.address); if (Object.keys(oa).length) e.ownerAddress = oa;
     return e;
   };
 
@@ -136,9 +149,9 @@ export default function SellerProfilePage() {
     if (Object.keys(e).length) { setToast(''); return; }
     const clean = { ...form, company: { ...company, name: company.name.trim(), email: company.email.trim(), website: company.website.trim(), stores: company.stores.map((st) => ({ ...st, name: st.name.trim(), street: st.street.trim(), number: st.number.trim() })) }, owner: { ...owner, name: owner.name.trim(), email: owner.email.trim() } };
     console.log('[Emprendedor] Guardar perfil:', { empresa: clean.company.name, rut: clean.company.rut, telefonos: clean.company.phones.length, tiendasFisicas: clean.company.stores.length });
-    saveProfile(clean);
-    setForm(clean);
-    setToast('Perfil actualizado.');
+    Promise.resolve(saveProfile(clean))
+      .then(() => { setForm(clean); setToast('Perfil actualizado.'); })
+      .catch((err) => setErrors({ submit: err.message }));
   };
 
   const setStore = (id, patch) => setForm((f) => ({ ...f, company: { ...f.company, stores: f.company.stores.map((st) => (st.id === id ? { ...st, ...patch } : st)) } }));
@@ -157,7 +170,7 @@ export default function SellerProfilePage() {
             </>
           )}
         />
-        {Object.keys(errors).length > 0 && <Alert severity="error" sx={{ mt: 3 }}>Revisa los campos marcados antes de guardar.</Alert>}
+        {Object.keys(errors).length > 0 && <Alert severity="error" sx={{ mt: 3 }}>{errors.submit ?? 'Revisa los campos marcados antes de guardar.'}</Alert>}
 
         <Box sx={{ mt: 4, display: 'grid', gap: 3 }}>
           <Section title="Datos de la empresa" subtitle="Identifican a tu tienda en TodoMart.">

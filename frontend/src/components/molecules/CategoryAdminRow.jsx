@@ -47,8 +47,8 @@ export default function CategoryAdminRow({
 
       <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 0.25 }}>
         <Tooltip title="Agregar subcategoría"><IconButton onClick={onAdd} aria-label={`Agregar subcategoría a ${name}`} sx={action}><AddIcon /></IconButton></Tooltip>
-        <Tooltip title="Subir"><span><IconButton onClick={onUp} disabled={first} aria-label={`Subir ${name}`} sx={action}><ArrowUpwardIcon /></IconButton></span></Tooltip>
-        <Tooltip title="Bajar"><span><IconButton onClick={onDown} disabled={last} aria-label={`Bajar ${name}`} sx={action}><ArrowDownwardIcon /></IconButton></span></Tooltip>
+        {onUp && <Tooltip title="Subir"><span><IconButton onClick={onUp} disabled={first} aria-label={`Subir ${name}`} sx={action}><ArrowUpwardIcon /></IconButton></span></Tooltip>}
+        {onDown && <Tooltip title="Bajar"><span><IconButton onClick={onDown} disabled={last} aria-label={`Bajar ${name}`} sx={action}><ArrowDownwardIcon /></IconButton></span></Tooltip>}
         <Tooltip title="Ver en la tienda"><IconButton component={RouterLink} to={href} aria-label={`Ver ${name} en la tienda`} sx={action}><OpenInNewIcon /></IconButton></Tooltip>
         <Tooltip title="Editar o mover"><IconButton onClick={onEdit} aria-label={`Editar ${name}`} sx={action}><EditOutlinedIcon /></IconButton></Tooltip>
         <Tooltip title="Eliminar"><IconButton onClick={onDelete} aria-label={`Eliminar ${name}`} sx={{ ...action, '&:hover': { bgcolor: '#FEF2F2', color: colors.primary } }}><DeleteOutlinedIcon /></IconButton></Tooltip>

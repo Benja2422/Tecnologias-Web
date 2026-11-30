@@ -12,8 +12,8 @@ import ItemGrid from '../components/organisms/ItemGrid';
 import { useCart } from '../contexts/CartContext';
 import { useWishlist } from '../contexts/WishlistContext';
 import { toCartLine } from '../utils/cart';
-import { currentUser } from '../utils/mockCatalog';
-import { searchCatalog } from '../utils/searchCatalog';
+import { useApi } from '../hooks/useApi';
+import { listCatalog } from '../services/catalogService';
 import { DEFAULT_TYPE, TYPE_OPTIONS } from '../components/molecules/TypeFilter';
 import { DEFAULT_SORT, SORT_OPTIONS, sortItems } from '../utils/sortItems';
 import { colors } from '../utils/theme';
@@ -23,7 +23,7 @@ const DEFAULT_RATING = 0; // 0 = todos
 const KIND_BY_TYPE = { productos: 'producto', servicios: 'servicio' };
 const TYPE_LABEL = { productos: 'productos', servicios: 'servicios', ambos: 'productos y servicios' };
 
-const actionLabelFor = (item) => (item.kind === 'servicio' ? 'Solicitar servicio' : 'Añadir al carrito');
+const actionLabelFor = (item) => (item.kind === 'servicio' ? 'Contratar servicio' : 'Añadir al carrito');
 
 export default function SearchResultsPage() {
   const [params, setParams] = useSearchParams();
@@ -38,7 +38,9 @@ export default function SearchResultsPage() {
   const minRating = ratingParam === null || Number.isNaN(Number(ratingParam)) ? DEFAULT_RATING : Number(ratingParam);
   const sort = SORT_OPTIONS.some((o) => o.id === params.get('orden')) ? params.get('orden') : DEFAULT_SORT;
 
-  const found = useMemo(() => searchCatalog(q), [q]);
+  // GET /api/catalogo?buscar=… (nombre, descripción o categoría)
+  const { data, loading, error } = useApi(() => (q ? listCatalog({ buscar: q }) : Promise.resolve([])), [q]);
+  const found = useMemo(() => data ?? [], [data]);
   // Resultados que existen pero quedan fuera por el tipo elegido (para sugerir cambiarlo)
   const hiddenByType = type !== 'ambos' && found.some((item) => item.kind !== KIND_BY_TYPE[type]);
 
@@ -99,26 +101,14 @@ export default function SearchResultsPage() {
     return copy;
   }, { replace: true });
 
-  const toggleFavorite = (item) => {
-    const adding = toggle(item);
-    console.log(`[Lista de deseos] ${adding ? 'Añadir' : 'Quitar'}:`, { id: item.id, name: item.name, tipo: item.kind });
-  };
-
-  // TODO: conectar con src/services (carrito y solicitudes de servicio)
-  const handleAction = (item) => {
-    if (item.kind === 'servicio') {
-      console.log('[Servicios] Solicitar servicio:', { serviceId: item.id, name: item.name, price: item.price });
-      return;
-    }
-    const line = toCartLine(item, { variant: item.variant });
-    console.log('[Carrito] Añadir producto:', { productId: line.productId, name: line.name, variantId: item.variant?.id ?? null, quantity: 1, unitPrice: line.unitPrice });
-    addItem(line);
-  };
+  const toggleFavorite = (item) => toggle(item, item.kind);
+  // Productos y servicios se agregan al carrito
+  const handleAction = (item) => addItem(toCartLine(item));
 
   const total = results.length;
 
   return (
-    <MainLayout headerProps={{ user: currentUser, searchQuery: q }}>
+    <MainLayout headerProps={{ searchQuery: q }}>
       <PageContainer sx={{ pt: { xs: 3, md: 3 }, pb: { xs: 6, md: 8 } }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: { xs: 3, md: 2.5 } }}>
           <Typography component="h1" aria-live="polite" sx={{ fontSize: { xs: 16, md: 17 }, fontWeight: 400, color: colors.text }}>
@@ -149,7 +139,7 @@ export default function SearchResultsPage() {
               <Box sx={{ py: 10, display: 'grid', justifyItems: 'center', gap: 1.5, textAlign: 'center' }}>
                 <SearchOffOutlinedIcon sx={{ fontSize: 56, color: '#C8C8C8' }} />
                 <Typography component="h2" sx={{ fontSize: 20, fontWeight: 600, color: colors.text }}>
-                  {q ? 'No encontramos resultados' : 'Escribe lo que buscas'}
+                  {loading && q ? 'Buscando…' : error ? `No se pudo buscar: ${error}` : q ? 'No encontramos resultados' : 'Escribe lo que buscas'}
                 </Typography>
                 <Typography sx={{ color: colors.muted, maxWidth: 420 }}>
                   {!q

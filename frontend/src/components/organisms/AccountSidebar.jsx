@@ -11,6 +11,7 @@ import ReplayIcon from '@mui/icons-material/Replay';
 import LogoutIcon from '@mui/icons-material/Logout';
 import SidebarNav from '../molecules/SidebarNav';
 import { useQuotations } from '../../contexts/QuotationsContext';
+import { logout as endSession } from '../../services/authService';
 import { colors } from '../../utils/theme';
 
 const ITEMS = [
@@ -29,8 +30,8 @@ export default function AccountSidebar({ onLogout }) {
   const { pendingDecisionCount } = useQuotations(); // cotizaciones respondidas que esperan tu decisión
   const items = ITEMS.map((item) => (item.to === '/cotizaciones' ? { ...item, badge: pendingDecisionCount } : item));
   const logout = () => {
-    // TODO: limpiar la sesión (src/contexts) antes de redirigir
     onLogout?.();
+    endSession();
     navigate('/login');
   };
 

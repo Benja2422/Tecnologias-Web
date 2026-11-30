@@ -28,7 +28,8 @@ const editPath = (item) => `/emprendedor/${item.kind === 'servicio' ? 'servicios
 /** "Mis Productos y Servicios": catálogo de la tienda con búsqueda, filtro por categoría, edición y eliminación. */
 export default function SellerCatalogPage() {
   const navigate = useNavigate();
-  const { items, deleteItem } = useSeller();
+  const { items, deleteItem, catalogError } = useSeller();
+  const [saveError, setSaveError] = useState('');
   const { trees } = useCategories();
   const suspended = items.filter((it) => it.suspended);
   // Categorías principales de productos (del árbol de la plataforma) + todos los servicios
@@ -46,10 +47,14 @@ export default function SellerCatalogPage() {
   const view = paginate(filtered, page, PAGE_SIZE);
   const outOfStock = items.filter((it) => itemStock(it) === 0).length;
 
-  const confirmDelete = () => {
-    console.log('[Emprendedor] Eliminar ítem del catálogo:', { itemId: deleting.id, sku: deleting.sku });
-    deleteItem(deleting.id);
-    setToast(`"${deleting.name}" se eliminó del catálogo.`);
+  // DELETE /api/publicaciones/{id} (baja lógica)
+  const confirmDelete = async () => {
+    try {
+      await deleteItem(deleting.id);
+      setToast(`"${deleting.name}" se eliminó del catálogo.`);
+    } catch (err) {
+      setSaveError(err.message);
+    }
     setDeleting(null);
   };
 
@@ -92,6 +97,7 @@ export default function SellerCatalogPage() {
 
   return (
     <SellerLayout crumbs={[{ label: 'Productos y servicios' }]}>
+      {catalogError && <Alert severity="error" sx={{ mb: 3 }}>No se pudo cargar tu catálogo: {catalogError}</Alert>}
       <SellerPageTitle
         title="Mis Productos y Servicios"
         subtitle="Administra el inventario, precios y visibilidad de tu catálogo en TodoMart"
@@ -144,6 +150,9 @@ export default function SellerCatalogPage() {
       )}
       <Snackbar open={Boolean(toast)} autoHideDuration={3500} onClose={() => setToast('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="success" variant="filled" onClose={() => setToast('')}>{toast}</Alert>
+      </Snackbar>
+      <Snackbar open={Boolean(saveError)} autoHideDuration={6000} onClose={() => setSaveError('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity="error" variant="filled" onClose={() => setSaveError('')}>{saveError}</Alert>
       </Snackbar>
     </SellerLayout>
   );

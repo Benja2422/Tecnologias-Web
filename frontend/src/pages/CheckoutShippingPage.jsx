@@ -16,8 +16,9 @@ import { useCheckout } from '../contexts/CheckoutContext';
 import { useQuotations } from '../contexts/QuotationsContext';
 import QuotationCheckoutSummary from '../components/organisms/QuotationCheckoutSummary';
 import { quotationToLines } from '../utils/quotations';
-import { SHIPPING_METHODS, calcTotals, getShippingMethod, needsShipping } from '../utils/cart';
-import { getPrincipalPhone } from '../utils/mockProfile';
+import { availableMethods, calcTotals, getShippingMethod, needsShipping, sumLines } from '../utils/cart';
+import { quoteShipping } from '../services/orderService';
+import { useProfile } from '../contexts/ProfileContext';
 import { formatPrice } from '../utils/format';
 import { colors } from '../utils/theme';
 
@@ -47,23 +48,41 @@ export default function CheckoutShippingPage() {
     if (sellerId && lines.length > 0 && !hasDraft) startDraft(sellerId, quotation?.id ?? null);
   }, [sellerId, lines.length, hasDraft, startDraft, quotation?.id]);
 
+  // Costo de envío según la tarifa del vendedor para la comuna elegida (F_COSTO_ENVIO_ZONA)
+  const communeId = addresses.find((a) => a.id === draft?.addressId)?.communeId ?? null;
+  const subtotal = sumLines(lines);
+  useEffect(() => {
+    if (!hasDraft || !communeId || !sellerId) return undefined;
+    let alive = true;
+    quoteShipping(sellerId, communeId, subtotal)
+      .then((quote) => { if (alive) updateDraft({ quote }); })
+      .catch(() => { if (alive) updateDraft({ quote: { estandar: null, express: null } }); });
+    return () => { alive = false; };
+  }, [hasDraft, communeId, sellerId, subtotal, updateDraft]);
+  const { phone: profilePhone } = useProfile();
+
   if (quotationId && !payable) return <Navigate to={quotation ? `/cotizaciones/${quotation.id}` : '/cotizaciones'} replace />;
   if (!sellerId || lines.length === 0) return <Navigate to="/carrito" replace />;
   if (!hasDraft) return null;
 
   const seller = lines[0].seller;
   const shippable = needsShipping(lines);
-  const method = shippable ? getShippingMethod(draft.shippingId) : null;
+  const methods = draft.quote ? availableMethods(draft.quote) : [];
+  const method = shippable && draft.quote ? getShippingMethod(draft.shippingId, draft.quote) : null;
   const totals = calcTotals(lines, method);
-  const phone = getPrincipalPhone();
+  const phone = profilePhone;
   const sorted = [...addresses].sort((a, b) => Number(Boolean(b.isPrincipal)) - Number(Boolean(a.isPrincipal)));
   const lockPrincipal = dialog ? (dialog.address ? Boolean(dialog.address.isPrincipal) : addresses.length === 0) : false;
 
-  const saveFromDialog = (address) => {
+  const saveFromDialog = async (address) => {
     const creating = !dialog.address;
-    saveAddress(address);
-    if (creating || draft.addressId === address.id) updateDraft({ addressId: address.id });
-    setError('');
+    try {
+      const saved = await saveAddress(address); // /api/direcciones
+      if (creating || draft.addressId === address.id) updateDraft({ addressId: saved.id });
+      setError('');
+    } catch (err) {
+      setError(err.message);
+    }
     setDialog(null);
   };
 
@@ -72,8 +91,11 @@ export default function CheckoutShippingPage() {
       setError('Selecciona una dirección para continuar.');
       return;
     }
-    const address = addresses.find((a) => a.id === draft.addressId);
-    console.log('[Checkout] Continuar a pago:', { sellerId, quotationId: quotation?.id ?? null, addressId: address.id, shippingId: method ? method.id : null, shipping: method ? method.price : 0, total: totals.total });
+    if (shippable && !method) {
+      setError('Espera a que se calcule el costo de envío.');
+      return;
+    }
+    if (method && method.id !== draft.shippingId) updateDraft({ shippingId: method.id });
     navigate(quotation ? `/checkout/pago?cotizacion=${quotation.id}` : `/checkout/pago?vendedor=${sellerId}`);
   };
 
@@ -129,10 +151,14 @@ export default function CheckoutShippingPage() {
             Método de envío
           </Typography>
           <Box role="radiogroup" aria-labelledby="env-title" sx={{ display: 'grid', gap: 1.5 }}>
-            {SHIPPING_METHODS.map((m) => (
-              <ShippingOption key={m.id} method={m} selected={draft.shippingId === m.id} onSelect={() => updateDraft({ shippingId: m.id })} />
+            {!draft.quote && <Typography sx={{ color: colors.muted }}>Calculando el costo de envío…</Typography>}
+            {methods.map((m) => (
+              <ShippingOption key={m.id} method={m} selected={method?.id === m.id} onSelect={() => updateDraft({ shippingId: m.id })} />
             ))}
           </Box>
+          {draft.quote && methods.length === 1 && (
+            <Alert severity="info" sx={{ mt: 2 }}>Este vendedor no despacha a la comuna elegida: puedes retirar en tienda o elegir otra dirección.</Alert>
+          )}
         </Box>
       )}
 

@@ -7,8 +7,6 @@ import WishlistCard from '../components/molecules/WishlistCard';
 import { useCart } from '../contexts/CartContext';
 import { useWishlist } from '../contexts/WishlistContext';
 import { toCartLine } from '../utils/cart';
-import { currentUser } from '../utils/mockCatalog';
-import { mockProfile } from '../utils/mockProfile';
 import { colors } from '../utils/theme';
 
 const FILTERS = { Productos: 'producto', Servicios: 'servicio' };
@@ -36,7 +34,7 @@ export default function WishlistPage() {
   };
 
   return (
-    <AccountLayout maxWidth={1600} showFooter headerProps={{ user: { ...currentUser, name: mockProfile.fullName } }}>
+    <AccountLayout maxWidth={1600} showFooter>
       <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 600, color: colors.text }}>Lista de deseos</Typography>
       <Typography role="status" sx={{ mt: 2.5, fontSize: 13, color: colors.muted }}>{items.length} {items.length === 1 ? 'artículo' : 'artículos'}</Typography>
 

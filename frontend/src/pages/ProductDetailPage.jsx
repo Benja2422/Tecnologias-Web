@@ -14,8 +14,10 @@ import { useCart } from '../contexts/CartContext';
 import { useWishlist } from '../contexts/WishlistContext';
 import { useQuotations } from '../contexts/QuotationsContext';
 import { DEFAULT_SELLER, toCartLine } from '../utils/cart';
-import { currentUser } from '../utils/mockCatalog';
-import { getProductById, getProductCategories, getRatingInfo, getRelatedProducts } from '../utils/mockProducts';
+import { getCategoryPath } from '../utils/mockCategories';
+import { useApi } from '../hooks/useApi';
+import { useSession } from '../hooks/useSession';
+import { askQuestion as postQuestion, getProduct } from '../services/catalogService';
 import { colors } from '../utils/theme';
 
 function ProductNotFound() {
@@ -31,8 +33,14 @@ function ProductNotFound() {
 }
 
 /** Contenido de la ficha. Se remonta (key) al cambiar de producto para reiniciar su estado. */
-function ProductDetail({ product }) {
-  const { rating, count } = getRatingInfo(product);
+// Promedio y cantidad de reseñas: de la lista si viene, si no los de la tarjeta
+const ratingOf = (p) => (p.reviews?.length
+  ? { rating: p.reviews.reduce((s, r) => s + r.rating, 0) / p.reviews.length, count: p.reviews.length }
+  : { rating: p.rating ?? 0, count: p.reviewCount ?? 0 });
+
+function ProductDetail({ product: base }) {
+  const { rating, count } = ratingOf(base);
+  const product = base;
   const firstAvailable = product.variants?.find((v) => v.stock > 0) ?? product.variants?.[0];
 
   const [variantId, setVariantId] = useState(firstAvailable?.id ?? null);
@@ -51,6 +59,9 @@ function ProductDetail({ product }) {
 
   const variant = product.variants?.find((v) => v.id === variantId) ?? null;
   const stock = variant ? variant.stock : product.stock ?? 0;
+  // Cada variante es un ítem con su propio precio (y su oferta vigente)
+  const shown = variant ? { ...product, price: variant.price, originalPrice: variant.listPrice, itemId: variant.itemId } : product;
+  const session = useSession();
 
   // La miniatura del color elegido va primero; el resto conserva su orden
   const galleryImages = useMemo(() => {
@@ -74,24 +85,14 @@ function ProductDetail({ product }) {
     }
   };
 
-  // TODO: conectar con src/services (carrito, lista de deseos, preguntas)
-  const addToCart = (item = product, qty = quantity, chosenVariant = variant) => {
-    const line = {
-      productId: item.id,
-      name: item.name,
-      variantId: chosenVariant?.id ?? null,
-      variant: chosenVariant?.label ?? null,
-      quantity: qty,
-      unitPrice: item.price,
-    };
-    console.log('[Carrito] Añadir producto:', line);
-    addItem(toCartLine(item, { quantity: qty, variant: chosenVariant, image: item === product ? galleryImages[0]?.src : undefined }));
+  const addToCart = (item = shown, qty = quantity, chosenVariant = variant) => {
+    addItem(toCartLine(item, { quantity: qty, variant: chosenVariant, image: item === shown ? galleryImages[0]?.src : undefined }));
     setToast(`${qty > 1 ? `${qty} unidades de ` : ''}${item.name} añadido al carrito`);
   };
 
   // Cotiza solo este producto (con el color y la cantidad elegidos); los servicios no se cotizan
   const openQuote = () => {
-    const line = toCartLine(product, { quantity, variant, image: galleryImages[0]?.src });
+    const line = toCartLine(shown, { quantity, variant, image: galleryImages[0]?.src });
     setQuoting({ productId: line.productId, name: line.name, detail: line.detail, image: line.image, quantity: line.quantity, unitPrice: line.unitPrice, listPrice: line.listPrice, stock: line.maxQuantity });
   };
   const sendQuote = ({ items, message }) => {
@@ -102,26 +103,30 @@ function ProductDetail({ product }) {
   };
 
   const toggleWishlist = () => {
-    const next = toggle({ ...product, image: galleryImages[0]?.src, price: product.price }, 'producto');
-    console.log(`[Lista de deseos] ${next ? 'Añadir' : 'Quitar'}:`, { productId: product.id, name: product.name });
+    const next = toggle({ ...shown, image: galleryImages[0]?.src }, product.kind);
     setToast(next ? 'Añadido a tu lista de deseos' : 'Quitado de tu lista de deseos');
   };
 
-  const askQuestion = (text) => {
-    const entry = { id: `q-${Date.now()}`, question: text, answer: null };
-    console.log('[Producto] Enviar pregunta:', { productId: product.id, question: text });
-    setQuestions((list) => [entry, ...list]);
-    setToast('Pregunta enviada. El vendedor la responderá pronto.');
+  // POST /api/catalogo/{id}/preguntas (requiere sesión)
+  const askQuestion = async (text) => {
+    if (!session) { navigate(`/login?next=${encodeURIComponent(`/producto/${product.id}`)}`); return; }
+    try {
+      const q = await postQuestion(product.publicationId, text);
+      setQuestions((list) => [{ id: q.id, question: q.pregunta, answer: null }, ...list]);
+      setToast('Pregunta enviada. El vendedor la responderá pronto.');
+    } catch (err) {
+      setToast(`No se pudo enviar la pregunta: ${err.message}`);
+    }
   };
 
   const crumbs = [
     { label: 'Inicio', href: '/' },
-    ...getProductCategories(product).map(({ id, name }) => ({ label: name, href: `/categorias/${id}` })),
+    ...getCategoryPath(product.categoryId).map(({ id, name }) => ({ label: name, href: `/categorias/${id}` })),
     { label: product.name },
   ];
 
   return (
-    <MainLayout headerProps={{ user: currentUser }}>
+    <MainLayout>
       <PageContainer sx={{ pt: 3, pb: { xs: 6, md: 10 } }}>
         <Breadcrumb items={crumbs} />
 
@@ -133,7 +138,7 @@ function ProductDetail({ product }) {
             placeholderLabel={product.imageLabel}
           />
           <ProductPurchasePanel
-            product={product}
+            product={shown}
             rating={rating}
             reviewCount={count}
             variantId={variantId}
@@ -161,7 +166,7 @@ function ProductDetail({ product }) {
 
         <Box sx={{ mt: { xs: 8, md: 12 } }}>
           <RelatedProductsSection
-            products={getRelatedProducts(product)}
+            products={product.related}
             onAddToCart={(item) => addToCart(item, 1, null)}
           />
         </Box>
@@ -178,13 +183,15 @@ function ProductDetail({ product }) {
 
 export default function ProductDetailPage() {
   const { productId } = useParams();
-  const product = getProductById(productId);
+  // GET /api/catalogo/{id}: ítems (variantes), fotos, preguntas, reseñas y relacionados
+  const { data: product, loading } = useApi(() => (/^\d+$/.test(productId) ? getProduct(productId) : Promise.reject(new Error('no existe'))), [productId]);
 
   useEffect(() => { window.scrollTo(0, 0); }, [productId]);
 
+  if (loading) return <MainLayout><PageContainer sx={{ py: 10, textAlign: 'center', color: colors.muted }}>Cargando…</PageContainer></MainLayout>;
   if (!product) {
     return (
-      <MainLayout headerProps={{ user: currentUser }}>
+      <MainLayout>
         <ProductNotFound />
       </MainLayout>
     );

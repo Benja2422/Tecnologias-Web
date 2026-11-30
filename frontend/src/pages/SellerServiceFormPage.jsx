@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { Alert, Box, Button, Typography, Snackbar } from '@mui/material';
 import SellerLayout from '../components/templates/SellerLayout';
 import Breadcrumb from '../components/molecules/Breadcrumb';
 import TextInput from '../components/atoms/TextInput';
@@ -55,13 +55,14 @@ export default function SellerServiceFormPage() {
   const existing = itemId ? items.find((i) => i.id === itemId && i.kind === 'servicio') : null;
   const [form, setForm] = useState(() => toForm(existing));
   const [errors, setErrors] = useState({});
+  const [saveError, setSaveError] = useState('');
 
   if (itemId && !existing) return <Navigate to="/emprendedor/catalogo" replace />;
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
   const field = (k, fn = (x) => x) => (e) => { set(k)(fn(e.target.value)); if (errors[k]) setErrors((x) => ({ ...x, [k]: undefined })); };
 
-  const submit = () => {
+  const submit = async () => {
     const e = {};
     const price = parseAmount(form.price);
     if (!form.name.trim()) e.name = 'Ingresa el nombre del servicio.';
@@ -81,7 +82,9 @@ export default function SellerServiceFormPage() {
     if (Object.keys(e).length) { document.querySelector(`#sf-${Object.keys(e)[0]}`)?.focus?.(); return; }
 
     const taken = items.filter((i) => i.id !== existing?.id).map((i) => i.sku);
-    const saved = saveItem({
+    let saved;
+    try {
+      saved = await saveItem({
       ...(existing ?? {}),
       id: existing?.id,
       kind: 'servicio',
@@ -97,9 +100,12 @@ export default function SellerServiceFormPage() {
       ageRestriction: Number(form.ageRestriction) || 0,
       offer: form.offer.on ? { price: parseAmount(form.offer.price), startsAt: form.offer.startsAt ?? new Date().toISOString(), endsAt: endOfDay(form.offer.ends).toISOString(), endedAt: null } : null,
       draft: false,
-    });
-    console.log('[Emprendedor] Publicar servicio:', { itemId: saved.id, sku: saved.sku, precio: saved.price, oferta: Boolean(saved.offer), imagenes: saved.images.length });
-    navigate('/emprendedor/catalogo');
+    }); // POST o PUT /api/publicaciones
+    } catch (err) {
+      setSaveError(err.message);
+      return;
+    }
+    if (saved) navigate('/emprendedor/catalogo');
   };
 
   return (
@@ -188,6 +194,9 @@ export default function SellerServiceFormPage() {
           </Box>
         </Box>
       </Box>
+      <Snackbar open={Boolean(saveError)} autoHideDuration={6000} onClose={() => setSaveError('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity="error" variant="filled" onClose={() => setSaveError('')}>{saveError}</Alert>
+      </Snackbar>
     </SellerLayout>
   );
 }

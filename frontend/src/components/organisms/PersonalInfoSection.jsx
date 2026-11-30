@@ -23,6 +23,8 @@ export default function PersonalInfoSection({ fullName, rut, onSave }) {
     setSaving(true);
     try {
       await onSave?.({ fullName: name.trim() });
+    } catch (err) {
+      setError(err?.message || 'No pudimos guardar los cambios');
     } finally {
       setSaving(false);
     }

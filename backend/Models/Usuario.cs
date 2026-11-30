@@ -18,4 +18,5 @@ public class Usuario
     public ICollection<Telefono> Telefonos { get; set; } = new List<Telefono>();
     public ICollection<Direccion> Direcciones { get; set; } = new List<Direccion>();
     public ICollection<Publicacion> Publicaciones { get; set; } = new List<Publicacion>();
+    public ICollection<Empresa> Empresas { get; set; } = new List<Empresa>();
 }

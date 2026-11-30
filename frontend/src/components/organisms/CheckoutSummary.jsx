@@ -12,7 +12,7 @@ const Row = ({ label, value, strong = false }) => (
 /**
  * "Resumen del pedido" del checkout (un solo vendedor).
  * lines: líneas del carrito del vendedor; totals: resultado de calcTotals.
- * showTax: agrega Neto e IVA (paso de pago).
+ * showTax: agrega el desglose Neto e IVA incluido (paso de pago).
  * shippingLabel: texto del envío ("Gratis", "$3.990", "No aplica").
  */
 export default function CheckoutSummary({ seller, lines, totals, shippingLabel, shippingName, showTax = false, showShipping = true }) {
@@ -46,7 +46,7 @@ export default function CheckoutSummary({ seller, lines, totals, shippingLabel, 
           <>
             <Box sx={{ borderTop: '1px solid #E5E7EB' }} />
             <Row label="Neto" value={formatPrice(totals.neto)} />
-            <Row label="IVA (19%)" value={formatPrice(totals.iva)} />
+            <Row label="IVA incluido (19%)" value={formatPrice(totals.iva)} />
           </>
         )}
       </Box>

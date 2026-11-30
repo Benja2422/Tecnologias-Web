@@ -1,8 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { initialCart } from '../utils/mockCart';
 import { groupBySeller, sumLines } from '../utils/cart';
 
-const STORAGE_KEY = 'todomart.cart';
+const STORAGE_KEY = 'todomart.cart.v2'; // v2: las líneas llevan el itemId de la base
 
 // Sin proveedor, el contexto responde con un carrito vacío (así los componentes no fallan en pruebas aisladas)
 const CartContext = createContext({
@@ -14,8 +13,8 @@ const load = () => {
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
     if (Array.isArray(saved)) return saved;
-  } catch { /* sin almacenamiento o datos dañados: se usa el carrito de ejemplo */ }
-  return initialCart;
+  } catch { /* sin almacenamiento o datos dañados */ }
+  return [];
 };
 
 /**
@@ -30,7 +29,6 @@ export function CartProvider({ children }) {
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch { /* ignorar */ }
   }, [items]);
 
-  // TODO: conectar con src/services
   const addItem = useCallback((line) => {
     setItems((prev) => {
       const existing = prev.find((l) => l.lineId === line.lineId);

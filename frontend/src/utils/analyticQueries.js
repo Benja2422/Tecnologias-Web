@@ -4,7 +4,7 @@
 // Tipos de columna: text | money | number | date | pct | decimal. Las filas con `_total: true` se muestran destacadas.
 import { avg, rankBy, sum, transitDays } from './adminAnalytics';
 import { CRITICAL_STOCK, norm } from './seller';
-import { IVA_RATE } from './cart';
+import { netoDe } from './cart';
 
 const DAY = 86400000;
 const HOUR = 3600000;
@@ -387,7 +387,7 @@ export const QUERIES = [
     params: [TEXT('Cliente', 'Juan Pérez'), OP, FROM(180), TO],
     run: (d, p) => {
       const rows = valid(d.orders).filter((o) => inRange(o.createdAt, p) && matchText(o.buyer, p.text, p.op)).map((o) => {
-        const neto = Math.floor(o.total / (1 + IVA_RATE));
+        const neto = netoDe(o.total);
         return { id: o.id, date: o.createdAt, buyer: o.buyer, neto, iva: o.total - neto, discount: o.discount ?? 0, shipping: o.shippingCost, total: o.total };
       });
       return { columns: [col('id', 'Pedido'), col('date', 'Fecha', 'date'), col('buyer', 'Cliente'), col('neto', 'Neto', 'money'), col('iva', 'IVA 19 %', 'money'), col('discount', 'Descuento', 'money'), col('shipping', 'Envío', 'money'), col('total', 'Total', 'money')], rows };

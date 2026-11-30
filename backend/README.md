@@ -26,7 +26,7 @@
 ## Endpoints
 | Perfil | Recurso | Endpoints |
 |---|---|---|
-| Público | Auth | `POST /api/auth/login`, `POST /api/auth/registro`, `GET /api/auth/perfil` (con token) |
+| Público | Auth | `POST /api/auth/login`, `POST /api/auth/registro` (con `empresa` opcional para emprendedores), `GET /api/auth/perfil` (con token) |
 | Cliente | Direcciones | `GET/POST /api/direcciones`, `GET/PUT/DELETE /api/direcciones/{id}` |
 | Emprendedor | Publicaciones | `POST /api/publicaciones`, `GET /api/publicaciones/mias`, `PUT/DELETE /api/publicaciones/{id}` (catálogo y detalle públicos) |
 | Admin | Categorías | `POST /api/categorias`, `PUT/DELETE /api/categorias/{id}` (consulta pública) |
@@ -34,3 +34,7 @@
 | Público | Otros | `GET /api/comunas`, `GET /api/health` |
 
 Errores: `{ "status": 400, "mensaje": "...", "errores": { "campo": ["..."] } }` (400 validación o regla de negocio, 401 sin token, 403 rol sin permiso, 404 no existe, 409 conflicto).
+
+## Pruebas y despliegue
+- Colección de Postman: `docs/postman/TodoMart.postman_collection.json` (+ entornos Raspberry Pi y Local). Ejecutarla completa con *Run collection*.
+- Despliegue en la Raspberry Pi como servicio `systemd`: ver `deploy/DESPLIEGUE.md`.

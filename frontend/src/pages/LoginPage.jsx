@@ -1,15 +1,18 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import AuthLayout from '../components/templates/AuthLayout';
 import LoginForm from '../components/organisms/LoginForm';
+import { login } from '../services/authService';
+import { homeFor } from '../services/session';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
 
-  const handleSubmit = async (data) => {
-    // TODO: conectar con src/services. Si falla, lanza un Error con el mensaje
-    // para que LoginForm lo muestre (ej. throw new Error('RUT o contraseña incorrectos'))
-    console.log('[Login] Inicio de sesión:', data);
-    navigate('/');
+  // POST /api/auth/login. Si falla, el Error lleva el mensaje de la API y LoginForm lo muestra.
+  const handleSubmit = async ({ rut, password }) => {
+    const user = await login(rut, password);
+    const next = params.get('next');
+    navigate(next && next.startsWith('/') ? next : homeFor(user.rol), { replace: true });
   };
 
   return (

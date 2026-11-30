@@ -29,7 +29,7 @@ public class AuthService(TodoMartContext db, ITokenService tokens) : IAuthServic
     }
 
     /// <summary>
-    /// Crea el usuario, su correo, su teléfono y su primera dirección.
+    /// Crea el usuario, su correo, su teléfono, su primera dirección y, si es emprendedor, su empresa.
     /// SaveChanges los inserta en una sola transacción: si algo falla (por ejemplo un trigger), no queda nada a medias.
     /// </summary>
     public async Task<LoginResponse> RegistrarAsync(RegistroRequest req)
@@ -47,6 +47,14 @@ public class AuthService(TodoMartContext db, ITokenService tokens) : IAuthServic
         if (await db.Telefonos.AnyAsync(t => t.Numero == telefono)) throw ApiException.Conflicto("El teléfono ya está registrado");
         var d = req.Direccion!;
         if (!await db.Comunas.AnyAsync(c => c.Id == d.ComunaId)) throw ApiException.Invalido("La comuna no existe");
+
+        string? rutEmpresa = null;
+        if (req.Empresa is not null)
+        {
+            if (!req.QuiereVender) throw ApiException.Invalido("Solo los emprendedores registran una empresa");
+            rutEmpresa = Rut.Normalizar(req.Empresa.Rut);
+            if (await db.Empresas.AnyAsync(e => e.Rut == rutEmpresa)) throw ApiException.Conflicto("El RUT de la empresa ya está registrado");
+        }
 
         var usuario = new Usuario
         {
@@ -66,6 +74,18 @@ public class AuthService(TodoMartContext db, ITokenService tokens) : IAuthServic
             Depto = Limpiar(d.Depto), Sector = Limpiar(d.Sector), Referencia = Limpiar(d.Referencia),
             Etiqueta = Limpiar(d.Etiqueta) ?? "Casa", Estado = "Activo", EsPrincipal = true,
         });
+
+        if (rutEmpresa is not null)
+        {
+            usuario.Empresas.Add(new Empresa
+            {
+                Rut = rutEmpresa,
+                Nombre = req.Empresa!.Nombre.Trim(),
+                GiroEmpresa = Limpiar(req.Empresa.Giro),
+                PaginaWeb = Limpiar(req.Empresa.PaginaWeb),
+                Estado = "Activa",
+            });
+        }
 
         db.Usuarios.Add(usuario);
         await db.SaveChangesAsync();

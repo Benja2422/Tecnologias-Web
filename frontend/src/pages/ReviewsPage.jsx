@@ -7,8 +7,6 @@ import ReviewItemRow from '../components/molecules/ReviewItemRow';
 import ReviewDialog from '../components/organisms/ReviewDialog';
 import ReviewDetailDialog from '../components/organisms/ReviewDetailDialog';
 import { useReviews } from '../contexts/ReviewsContext';
-import { currentUser } from '../utils/mockCatalog';
-import { mockProfile } from '../utils/mockProfile';
 import { colors } from '../utils/theme';
 
 const TABS = [{ id: 'pendientes', label: 'Pendientes' }, { id: 'realizadas', label: 'Realizadas' }];
@@ -42,15 +40,19 @@ export default function ReviewsPage() {
   const copy = COPY[tab];
   const items = tab === 'pendientes' ? pending : done;
 
-  const submit = ({ rating, comment }) => {
-    console.log('[Reseñas] Publicar reseña:', { id: reviewing.id, producto: reviewing.name, rating, comment });
-    publishReview(reviewing, { rating, comment });
+  // POST /api/resenas
+  const submit = async ({ rating, comment }) => {
+    try {
+      await publishReview(reviewing, { rating, comment });
+      setToast('¡Gracias! Tu reseña fue publicada.');
+    } catch (err) {
+      setToast(`No se pudo publicar: ${err.message}`);
+    }
     setReviewing(null);
-    setToast('¡Gracias! Tu reseña fue publicada.');
   };
 
   return (
-    <AccountLayout maxWidth={1600} showFooter headerProps={{ user: { ...currentUser, name: mockProfile.fullName } }}>
+    <AccountLayout maxWidth={1600} showFooter>
       <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 600, color: colors.text }}>{copy.title}</Typography>
       <Typography sx={{ mt: 1.5, fontSize: 15, color: colors.muted }}>{copy.subtitle}</Typography>
 

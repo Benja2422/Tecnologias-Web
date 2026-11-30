@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useCheckout } from '../contexts/CheckoutContext';
 import { useSeller } from '../contexts/SellerContext';
-import { IVA_RATE } from '../utils/cart';
+import { netoDe } from '../utils/cart';
 import { platformOrders } from '../utils/mockPlatformOrders';
 import { applyOrderOverride, getOrdersAdminState, patchOrder, statusFromTimeline, subscribeOrdersAdmin, timelineFor } from '../utils/ordersAdmin';
 import { SELLER, SHIPPING_METHODS } from '../utils/seller';
 import { mockProfile } from '../utils/mockProfile';
 
-const taxes = (total) => { const neto = Math.floor(total / (1 + IVA_RATE)); return { neto, iva: total - neto }; };
+const taxes = (total) => { const neto = netoDe(total); return { neto, iva: total - neto }; };
 const addressText = (a) => (a ? [[a.street, a.number].filter(Boolean).join(' '), a.apartment, a.sector, a.commune, a.region].filter(Boolean).join(', ') : null);
 const stamp = (reason, note) => ({ reason, note: (note ?? '').trim(), at: new Date().toISOString() });
 

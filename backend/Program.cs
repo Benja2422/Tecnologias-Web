@@ -29,6 +29,12 @@ builder.Services.AddScoped<IDireccionService, DireccionService>();
 builder.Services.AddScoped<ICategoriaService, CategoriaService>();
 builder.Services.AddScoped<IPublicacionService, PublicacionService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<ICatalogoService, CatalogoService>();
+builder.Services.AddScoped<IPedidoService, PedidoService>();
+builder.Services.AddScoped<IPerfilService, PerfilService>();
+builder.Services.AddScoped<IFavoritoService, FavoritoService>();
+builder.Services.AddScoped<IResenaService, ResenaService>();
+builder.Services.AddScoped<IEmprendedorService, EmprendedorService>();
 
 // ---------- Controladores: errores de validación en un formato simple { status, mensaje, errores } ----------
 builder.Services.AddControllers().ConfigureApiBehaviorOptions(o =>

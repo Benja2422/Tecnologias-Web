@@ -69,6 +69,7 @@ export default function SellerProductFormPage() {
   const [variantOpen, setVariantOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [toast, setToast] = useState('');
+  const [saveError, setSaveError] = useState('');
 
   if (itemId && !existing) return <Navigate to="/emprendedor/catalogo" replace />;
 
@@ -113,7 +114,7 @@ export default function SellerProductFormPage() {
     return e;
   };
 
-  const save = (publish) => {
+  const save = async (publish) => {
     const e = validate(publish);
     setErrors(e);
     if (Object.keys(e).length) {
@@ -144,8 +145,13 @@ export default function SellerProductFormPage() {
       offer: offerOk ? { price: parseAmount(form.offer.price), startsAt: form.offer.startsAt ?? new Date().toISOString(), endsAt: new Date(form.offer.ends).toISOString(), endedAt: null } : existing?.offer && !form.offer.on ? null : existing?.offer ?? null,
       draft: publish ? false : draft,
     };
-    const saved = saveItem(item);
-    console.log(`[Emprendedor] ${publish ? 'Publicar' : 'Guardar'} producto:`, { itemId: saved.id, sku: saved.sku, draft: saved.draft, variantes: saved.variants.length, relacionados: saved.related.length, oferta: Boolean(saved.offer) });
+    let saved;
+    try {
+      saved = await saveItem(item); // POST o PUT /api/publicaciones
+    } catch (err) {
+      setSaveError(err.message);
+      return;
+    }
     if (publish) navigate('/emprendedor/catalogo');
     else {
       if (!existing) navigate(`/emprendedor/productos/${saved.id}/editar`, { replace: true });
@@ -329,6 +335,9 @@ export default function SellerProductFormPage() {
       {variantOpen && <VariantDialog baseSku={form.sku.trim()} basePrice={parseAmount(form.price)} takenSkus={[...otherSkus, form.sku.trim().toUpperCase(), ...form.variants.map((v) => v.sku)]} onSave={addVariant} onClose={() => setVariantOpen(false)} />}
       <Snackbar open={Boolean(toast)} autoHideDuration={3000} onClose={() => setToast('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="success" variant="filled" onClose={() => setToast('')}>{toast}</Alert>
+      </Snackbar>
+      <Snackbar open={Boolean(saveError)} autoHideDuration={6000} onClose={() => setSaveError('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity="error" variant="filled" onClose={() => setSaveError('')}>{saveError}</Alert>
       </Snackbar>
     </SellerLayout>
   );

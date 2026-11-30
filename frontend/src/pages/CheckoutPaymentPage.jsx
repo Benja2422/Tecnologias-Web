@@ -18,7 +18,7 @@ import { calcTotals, getShippingMethod, needsShipping } from '../utils/cart';
 import { isValidCardNumber, isValidCvv, isValidExpiry, onlyDigits } from '../utils/cardValidators';
 import { isValidName } from '../utils/validators';
 import { formatAddress, formatPrice } from '../utils/format';
-import { mockProfile } from '../utils/mockProfile';
+import { useProfile } from '../contexts/ProfileContext';
 import { colors } from '../utils/theme';
 
 const EMPTY_CARD = { number: '', expiry: '', cvv: '', holder: '', save: true };
@@ -50,6 +50,8 @@ export default function CheckoutPaymentPage() {
   const { items } = useCart();
   const { addresses } = useAddresses();
   const { draft, placeOrder } = useCheckout();
+  const { fullName } = useProfile();
+  const [orderError, setOrderError] = useState('');
   const [method, setMethod] = useState('tarjeta');
   const [card, setCard] = useState(EMPTY_CARD);
   const [errors, setErrors] = useState({});
@@ -66,7 +68,7 @@ export default function CheckoutPaymentPage() {
 
   const seller = lines[0].seller;
   const shippable = needsShipping(lines);
-  const shipping = shippable ? getShippingMethod(draft.shippingId) : null;
+  const shipping = shippable ? getShippingMethod(draft.shippingId, draft.quote) : null;
   const totals = calcTotals(lines, shipping);
   const shortages = quotation ? stockIssues(lines) : []; // se paga solo si hay stock para toda la cotización
   const blocked = shortages.length > 0;
@@ -81,7 +83,7 @@ export default function CheckoutPaymentPage() {
     });
   };
 
-  const confirm = (e) => {
+  const confirm = async (e) => {
     e.preventDefault();
     if (blocked) {
       console.log('[Checkout] Pago bloqueado por falta de stock:', { quotationId: quotation.id, productos: shortages.map((s) => ({ productId: s.productId, quantity: s.quantity, stock: s.stock })) });
@@ -93,17 +95,21 @@ export default function CheckoutPaymentPage() {
       setErrors(found);
       if (Object.keys(found).length) return;
       // Nunca se guarda ni se registra el número completo ni el CVV
-      payment = { method: 'tarjeta', last4: onlyDigits(card.number).slice(-4), holder: card.holder.trim(), saved: card.save };
+      payment = { method: 'tarjeta', last4: onlyDigits(card.number).slice(-4), first: onlyDigits(card.number)[0], holder: card.holder.trim(), saved: card.save };
     } else {
       payment = { method: 'transferencia' };
     }
-    console.log('[Checkout] Confirmar compra:', {
-      sellerId, quotationId: quotation?.id ?? null, addressId: address.id, shippingId: shipping ? shipping.id : null, payment, total: totals.total,
-    });
+    // POST /api/pedidos: la base crea la orden, descuenta stock, registra el pago y el despacho
+    setOrderError('');
     placed.current = true;
-    const order = placeOrder(payment);
-    if (order) navigate(`/checkout/confirmacion/${order.id}`, { replace: true });
-    else placed.current = false;
+    try {
+      const order = await placeOrder(payment);
+      if (order) navigate(`/checkout/confirmacion/${order.id}`, { replace: true });
+      else placed.current = false;
+    } catch (err) {
+      placed.current = false;
+      setOrderError(err.message);
+    }
   };
 
   const aside = quotation ? (
@@ -153,7 +159,7 @@ export default function CheckoutPaymentPage() {
         <Box sx={{ mt: 4, p: 2.5, bgcolor: '#F3F4F6', borderRadius: 3, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
           <Box sx={{ minWidth: 0 }}>
             <Typography sx={{ fontSize: 15, fontWeight: 600, color: colors.text }}>{shippable ? 'Dirección de envío' : 'Dirección del servicio'}</Typography>
-            <Typography sx={{ mt: 1, fontSize: 14, fontWeight: 600, color: colors.text }}>{mockProfile.fullName}</Typography>
+            <Typography sx={{ mt: 1, fontSize: 14, fontWeight: 600, color: colors.text }}>{fullName}</Typography>
             <Typography sx={{ fontSize: 14, color: colors.muted, overflowWrap: 'anywhere' }}>
               {formatAddress(address)}
             </Typography>
@@ -177,6 +183,7 @@ export default function CheckoutPaymentPage() {
               Volver a la cotización
             </Button>
           )}
+          {orderError && <Alert severity="error" sx={{ mb: 2 }}>{orderError}</Alert>}
           <PrimaryButton type="submit" disabled={blocked} sx={{ height: 50, py: 0 }}>{quotation ? `Pagar ${formatPrice(payTotal)}` : 'Confirmar compra'}</PrimaryButton>
         </Box>
         <Typography sx={{ mt: 2, fontSize: 13, color: colors.muted, textAlign: 'center' }}>

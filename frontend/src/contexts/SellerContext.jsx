@@ -1,9 +1,65 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { initialItems, initialOrders, initialProfile, initialQuestions, initialQuotations, initialReturns, initialReviews, initialShippingRates, initialStockUpdatedAt } from '../utils/mockSeller';
 import { effectiveStatus, isPurged } from '../utils/quotations';
-import { LEGACY_CATEGORY, LEGACY_ORDER_STATUS, migrateShippingRates } from '../utils/seller';
+import { CRITICAL_STOCK, LEGACY_CATEGORY, LEGACY_ORDER_STATUS, itemStock, migrateShippingRates } from '../utils/seller';
+import { getCategoryDbId, getCategoryIdByDbId } from '../utils/mockCategories';
+import { useSession } from '../hooks/useSession';
+import { useCategories } from './CategoriesContext';
+import { answerQuestion as apiAnswer, getCompany, listQuestions, listReviews, listSales, saveCompany, updateDispatch } from '../services/sellerService';
+import { listAddresses } from '../services/addressService';
+import { updateName } from '../services/profileService';
+import { useProfile } from './ProfileContext';
+import { formatRut } from '../utils/validators';
+import { createPublication, deletePublication, listMyPublications, updatePublication } from '../services/publicationService';
 
 const STORAGE_KEY = 'todomart.seller';
+// Datos del formulario que la base todavía no guarda (SKU, fotos, variantes, oferta…), por id de publicación
+const EXTRAS_KEY = 'todomart.sellerExtras';
+const loadExtras = () => { try { return JSON.parse(window.localStorage.getItem(EXTRAS_KEY)) ?? {}; } catch { return {}; } };
+
+// Campos que vienen de la API (PUBLICACION + su ítem principal); el resto del ítem son "extras"
+const API_FIELDS = ['id', 'apiId', 'kind', 'name', 'description', 'category', 'price', 'stock', 'ageRestriction', 'condition', 'draft', 'suspended', 'retired', 'updatedAt'];
+const pickExtras = (item) => Object.fromEntries(Object.entries(item).filter(([k]) => !API_FIELDS.includes(k)));
+
+/** PublicacionDto de la API → ítem del panel de emprendedor. */
+function fromApi(p, extras = {}) {
+  const isService = p.tipo === 'Servicio';
+  const defaults = isService
+    ? { unit: 'Por visita', duration: '', modality: 'domicilio' }
+    : { sku: '', size: '', weightKg: 0, color: '', material: '', minStock: CRITICAL_STOCK, variants: [], related: [] };
+  return {
+    ...defaults, images: [], offer: null, ...extras,
+    id: String(p.id),
+    apiId: p.id,
+    kind: isService ? 'servicio' : 'producto',
+    name: p.nombre,
+    description: p.descripcion ?? '',
+    category: getCategoryIdByDbId(p.categoriaId) ?? `cat-${p.categoriaId}`,
+    price: p.precio,
+    stock: p.stock ?? 0,
+    ageRestriction: p.edadMinima,
+    condition: p.condicion,
+    draft: p.estado === 'Inactivo',
+    suspended: p.estado === 'Suspendido' ? { reason: p.motivoModeracion ?? 'Moderación', at: null } : null,
+    updatedAt: p.fecha,
+  };
+}
+
+/** Ítem del panel → cuerpo de POST/PUT /api/publicaciones. */
+function toDto(item) {
+  const categoriaId = getCategoryDbId(item.category);
+  if (!categoriaId) throw new Error('Elige una categoría válida.');
+  return {
+    nombre: item.name,
+    descripcion: item.description || null,
+    condicion: item.condition ?? 'Nuevo',
+    categoriaId,
+    edadMinima: Number(item.ageRestriction ?? 0),
+    precio: Math.round(Number(item.price) || 0),
+    stock: item.kind === 'servicio' ? 0 : itemStock(item) ?? 0,
+    estado: item.draft ? 'Inactivo' : 'Activo',
+  };
+}
 const SellerContext = createContext(null);
 
 const SEED = {
@@ -38,9 +94,67 @@ const forStorage = (state) => ({
  * recibidos, cotizaciones recibidas, preguntas, devoluciones, calificaciones y tarifas de despacho.
  * Los ítems dados de baja quedan con `retired` (no se borran: las ventas anteriores los referencian) y no se exponen en `items`.
  * Se guarda en localStorage (solo una comodidad).
+ * Con la sesión de un emprendedor, el catálogo (crear, editar, ajustar stock y eliminar) se lee y guarda en la API
+ * (/api/publicaciones); pedidos, cotizaciones y demás secciones siguen con datos de ejemplo.
  */
 export function SellerProvider({ children }) {
   const [state, setState] = useState(load);
+  const session = useSession();
+  const apiMode = session?.user.rol === 'Emprendedor';
+  const { trees } = useCategories(); // al cargar las categorías reales se recalculan los ids de categoría
+  const [apiPubs, setApiPubs] = useState(null);
+  const [extras, setExtras] = useState(loadExtras);
+  const [catalogError, setCatalogError] = useState('');
+
+  useEffect(() => {
+    if (!apiMode) return undefined;
+    let alive = true;
+    listMyPublications()
+      .then((list) => { if (alive) { setApiPubs(list); setCatalogError(''); } })
+      .catch((err) => { if (alive) setCatalogError(err.message); });
+    return () => { alive = false; };
+  }, [apiMode, session?.user.rut]);
+
+  // Pedidos recibidos, preguntas y reseñas desde la base
+  const [apiOrders, setApiOrders] = useState(null);
+  const [apiQuestions, setApiQuestions] = useState(null);
+  const [apiReviews, setApiReviews] = useState(null);
+  const [company, setCompany] = useState(null); // EmpresaDto, false si no tiene, null mientras carga
+  const [ownerAddress, setOwnerAddress] = useState(null);
+  const { profile: me, reload: reloadMe } = useProfile();
+  useEffect(() => {
+    if (!apiMode) return undefined;
+    let alive = true;
+    listSales().then((l) => { if (alive) setApiOrders(l); }).catch((err) => { if (alive) setCatalogError(err.message); });
+    listQuestions().then((l) => { if (alive) setApiQuestions(l); }).catch(() => {});
+    listReviews().then((l) => { if (alive) setApiReviews(l); }).catch(() => {});
+    getCompany().then((c) => { if (alive) setCompany(c ?? false); }).catch(() => { if (alive) setCompany(false); });
+    listAddresses().then((l) => { if (alive) setOwnerAddress(l.find((a) => a.isPrincipal) ?? l[0] ?? null); }).catch(() => {});
+    return () => { alive = false; };
+  }, [apiMode, session?.user.rut]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem(EXTRAS_KEY, JSON.stringify(extras)); } catch { /* ignorar */ }
+  }, [extras]);
+
+  const apiItems = useMemo(
+    () => (apiPubs ?? []).map((p) => fromApi(p, extras[p.id])),
+    [apiPubs, extras, trees], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const apiItemsRef = useRef(apiItems);
+  useEffect(() => { apiItemsRef.current = apiItems; }, [apiItems]);
+
+  /** Guarda en la API y actualiza la lista. Devuelve el ítem guardado; lanza un Error con el mensaje de la API. */
+  const persistItem = useCallback(async (item) => {
+    const dto = toDto(item);
+    const p = item.apiId ? await updatePublication(item.apiId, dto) : await createPublication(dto);
+    const extra = pickExtras(item);
+    setApiPubs((list) => ((list ?? []).some((x) => x.id === p.id) ? list.map((x) => (x.id === p.id ? p : x)) : [p, ...(list ?? [])]));
+    setExtras((e) => ({ ...e, [p.id]: extra }));
+    return fromApi(p, extra);
+  }, []);
+  const apiOrdersRef = useRef(apiOrders);
+  useEffect(() => { apiOrdersRef.current = apiOrders; }, [apiOrders]);
   const stateRef = useRef(state); // estado más reciente, para validar antes de cambiar
   stateRef.current = state;
 
@@ -52,7 +166,7 @@ export function SellerProvider({ children }) {
 
   // ---------- Catálogo ----------
   /** Crea o actualiza un ítem (si no trae id, se crea). Devuelve el ítem guardado. */
-  const saveItem = useCallback((item) => {
+  const saveLocalItem = useCallback((item) => {
     const saved = { ...item, id: item.id ?? `${item.kind === 'servicio' ? 's' : 'p'}-${Date.now().toString(36)}`, updatedAt: new Date().toISOString() };
     setState((s) => ({
       ...s,
@@ -63,7 +177,7 @@ export function SellerProvider({ children }) {
   }, [patch]);
 
   /** Retira un ítem del catálogo (baja lógica): deja de mostrarse, pero se conserva para el historial de ventas. */
-  const deleteItem = useCallback((id) => {
+  const deleteLocalItem = useCallback((id) => {
     const at = new Date().toISOString();
     patch('items', (items) => items.map((i) => {
       if (i.id === id) return { ...i, retired: true, retiredAt: at, offer: i.offer ? { ...i.offer, endedAt: i.offer.endedAt ?? at } : null };
@@ -73,10 +187,32 @@ export function SellerProvider({ children }) {
 
   // ---------- Perfil ----------
   /** Guarda el perfil del emprendedor y su empresa ({ company, owner }). No se puede eliminar. */
-  const saveProfile = useCallback((profile) => setState((s) => ({ ...s, profile: { ...profile, updatedAt: new Date().toISOString() } })), []);
+  const saveProfile = useCallback(async (profile) => {
+    if (!apiMode) { setState((s) => ({ ...s, profile: { ...profile, updatedAt: new Date().toISOString() } })); return; }
+    if (company) setCompany(await saveCompany({ nombre: profile.company.name, paginaWeb: profile.company.website || null, giro: profile.company.description || null }));
+    if (me && profile.owner.name.trim() !== me.fullName) { await updateName(profile.owner.name); await reloadMe(); }
+  }, [apiMode, company, me, reloadMe]);
+
+  // Perfil del panel armado con los datos de la base (empresa, usuario y su dirección principal)
+  const apiProfile = useMemo(() => {
+    if (!apiMode || !me || company === null) return null;
+    const email = (me.emails.find((e) => e.isPrincipal) ?? me.emails[0])?.value ?? '';
+    const phones = me.phones.map((p) => p.value);
+    const a = ownerAddress;
+    return {
+      company: {
+        name: company ? company.nombre : me.fullName, rut: formatRut(company ? company.rut : me.run), email,
+        website: company?.paginaWeb ?? '', phones, stores: [], description: company?.giro ?? '', registered: Boolean(company),
+      },
+      owner: {
+        name: me.fullName, run: formatRut(me.run), email, phones,
+        address: a ? { street: a.street, number: a.number, region: a.region, commune: a.commune } : { street: '', number: '', region: '', commune: '' },
+      },
+    };
+  }, [apiMode, me, company, ownerAddress]);
 
   /** Ajusta el stock (y el mínimo) de un producto o de una de sus variantes. */
-  const adjustStock = useCallback((itemId, variantSku, { stock, minStock }) => {
+  const adjustLocalStock = useCallback((itemId, variantSku, { stock, minStock }) => {
     setState((s) => ({
       ...s,
       stockUpdatedAt: new Date().toISOString(),
@@ -89,18 +225,34 @@ export function SellerProvider({ children }) {
   }, []);
 
   /** Crea o cambia la oferta de un ítem: { price, startsAt, endsAt }. */
+  // Con la API, la oferta se guarda junto a los extras de la publicación (la base aún no la recibe por la API)
   const saveOffer = useCallback((itemId, offer) => {
+    if (apiMode) { setExtras((e) => ({ ...e, [itemId]: { ...e[itemId], offer: { ...offer, endedAt: null } } })); return; }
     patch('items', (items) => items.map((it) => (it.id === itemId ? { ...it, offer: { ...offer, endedAt: null } } : it)));
-  }, [patch]);
+  }, [patch, apiMode]);
 
   /** Termina una oferta antes de tiempo (queda en el historial como Finalizada). */
   const endOffer = useCallback((itemId) => {
-    patch('items', (items) => items.map((it) => (it.id === itemId && it.offer ? { ...it, offer: { ...it.offer, endedAt: new Date().toISOString() } } : it)));
-  }, [patch]);
+    const at = new Date().toISOString();
+    if (apiMode) { setExtras((e) => (e[itemId]?.offer ? { ...e, [itemId]: { ...e[itemId], offer: { ...e[itemId].offer, endedAt: at } } } : e)); return; }
+    patch('items', (items) => items.map((it) => (it.id === itemId && it.offer ? { ...it, offer: { ...it.offer, endedAt: at } } : it)));
+  }, [patch, apiMode]);
 
   // ---------- Pedidos ----------
-  const setOrderStatus = useCallback((id, status) => patch('orders', (orders) => orders.map((o) => (o.id === id ? { ...o, status } : o))), [patch]);
-  const setOrderShipping = useCallback((id, shipping) => patch('orders', (orders) => orders.map((o) => (o.id === id ? { ...o, shipping } : o))), [patch]);
+  const replaceOrder = (o) => setApiOrders((list) => (list ?? []).map((x) => (x.id === o.id ? o : x)));
+  /** Con la API avanza el despacho (F_AVANZAR_DESPACHO); lanza Error con el mensaje de la base si no se puede. */
+  const setOrderStatus = useCallback(async (id, status, shipping) => {
+    if (!apiMode) { patch('orders', (orders) => orders.map((o) => (o.id === id ? { ...o, status } : o))); return; }
+    if (status === 'Recibido') throw new Error('Un pedido no puede volver a "Recibido".');
+    const current = (apiOrdersRef.current ?? []).find((o) => o.id === id);
+    const s = shipping ?? current?.shipping;
+    replaceOrder(await updateDispatch(id, { estado: status, empresa: s?.carrier, codigo: s?.tracking }));
+  }, [patch, apiMode]);
+  const setOrderShipping = useCallback(async (id, shipping) => {
+    if (!apiMode) { patch('orders', (orders) => orders.map((o) => (o.id === id ? { ...o, shipping } : o))); return; }
+    // El seguimiento se guarda en la base al marcar Enviado; mientras tanto queda en el pedido local
+    setApiOrders((list) => (list ?? []).map((o) => (o.id === id ? { ...o, shipping: { ...o.shipping, ...shipping } } : o)));
+  }, [patch, apiMode]);
   /** El administrador anula un pedido (cancelled: { reason, note, at }) o deshace la anulación (null). */
   const cancelOrder = useCallback((id, cancelled) => patch('orders', (orders) => orders.map((o) => (o.id === id ? { ...o, cancelled } : o))), [patch]);
   const setShippingRates = useCallback((rates) => setState((s) => ({ ...s, shippingRates: rates })), []);
@@ -126,9 +278,14 @@ export function SellerProvider({ children }) {
   }, [patch]);
 
   // ---------- Preguntas y devoluciones ----------
-  const answerQuestion = useCallback((id, text) => {
+  const answerQuestion = useCallback(async (id, text) => {
+    if (apiMode) {
+      const q = await apiAnswer(id, text);
+      setApiQuestions((list) => (list ?? []).map((x) => (x.id === q.id ? q : x)));
+      return;
+    }
     patch('questions', (list) => list.map((q) => (q.id === id && !q.answer ? { ...q, answer: { text, at: new Date().toISOString() } } : q)));
-  }, [patch]);
+  }, [patch, apiMode]);
 
   /** decision: 'Aceptada' | 'Rechazada' */
   const resolveReturn = useCallback((id, decision, comment) => {
@@ -136,25 +293,55 @@ export function SellerProvider({ children }) {
   }, [patch]);
 
   // Pendientes para los números del menú lateral
+  const orders = apiMode ? (apiOrders ?? []) : state.orders;
+  const questions = apiMode ? (apiQuestions ?? []) : state.questions;
+  const reviews = apiMode ? (apiReviews ?? []) : state.reviews;
   const counts = useMemo(() => ({
     quotations: state.quotations.filter((q) => effectiveStatus(q) === 'Solicitada').length,
-    questions: state.questions.filter((q) => !q.answer).length,
+    questions: questions.filter((q) => !q.answer).length,
     returns: state.returns.filter((r) => r.status === 'Pendiente').length,
-  }), [state.quotations, state.questions, state.returns]);
+  }), [state.quotations, questions, state.returns]);
 
   // Las cotizaciones que cumplieron 45 días ya no se muestran (la limpieza las elimina)
   const visibleQuotations = useMemo(() => state.quotations.filter((q) => !isPurged(q)), [state.quotations]);
 
+  // Catálogo: API con sesión de emprendedor (async), datos locales en otro caso
+  const saveItem = useCallback((item) => (apiMode ? persistItem(item) : saveLocalItem(item)), [apiMode, persistItem, saveLocalItem]);
+
+  const deleteItem = useCallback(async (id) => {
+    if (!apiMode) return deleteLocalItem(id);
+    const item = apiItemsRef.current.find((i) => i.id === id);
+    if (!item) return undefined;
+    await deletePublication(item.apiId); // baja lógica en la base
+    setApiPubs((list) => (list ?? []).filter((p) => p.id !== item.apiId));
+    return undefined;
+  }, [apiMode, deleteLocalItem]);
+
+  const adjustStock = useCallback(async (itemId, variantSku, { stock, minStock }) => {
+    if (!apiMode) return adjustLocalStock(itemId, variantSku, { stock, minStock });
+    const it = apiItemsRef.current.find((i) => i.id === itemId);
+    if (!it) return undefined;
+    const next = variantSku
+      ? { ...it, variants: it.variants.map((v) => (v.sku === variantSku ? { ...v, stock, minStock } : v)) }
+      : { ...it, stock, minStock };
+    await persistItem(next);
+    setState((s) => ({ ...s, stockUpdatedAt: new Date().toISOString() }));
+    return undefined;
+  }, [apiMode, adjustLocalStock, persistItem]);
+
   // Catálogo vigente (sin los ítems dados de baja)
-  const items = useMemo(() => state.items.filter((i) => !i.retired), [state.items]);
+  const localItems = useMemo(() => state.items.filter((i) => !i.retired), [state.items]);
+  const items = apiMode ? apiItems : localItems;
+  const allItems = apiMode ? apiItems : state.items;
 
   const value = useMemo(() => ({
-    ...state, items, allItems: state.items, counts,
+    ...state, profile: apiMode ? (apiProfile ?? state.profile) : state.profile, profileReady: !apiMode || Boolean(apiProfile),
+    items, allItems, orders, questions, reviews, counts, catalogError, apiMode,
     quotations: visibleQuotations, allQuotations: state.quotations, updateQuotation, deleteQuotation, purgeQuotations,
     saveProfile, saveItem, deleteItem, adjustStock, saveOffer, endOffer,
     setOrderStatus, setOrderShipping, setShippingRates, cancelOrder,
     respondQuotation, answerQuestion, resolveReturn,
-  }), [state, items, counts, saveProfile, saveItem, deleteItem, adjustStock, saveOffer, endOffer, setOrderStatus, setOrderShipping, setShippingRates, cancelOrder, respondQuotation, answerQuestion, resolveReturn, visibleQuotations, updateQuotation, deleteQuotation, purgeQuotations]);
+  }), [state, apiProfile, items, allItems, orders, questions, reviews, catalogError, apiMode, counts, saveProfile, saveItem, deleteItem, adjustStock, saveOffer, endOffer, setOrderStatus, setOrderShipping, setShippingRates, cancelOrder, respondQuotation, answerQuestion, resolveReturn, visibleQuotations, updateQuotation, deleteQuotation, purgeQuotations]);
 
   return <SellerContext.Provider value={value}>{children}</SellerContext.Provider>;
 }

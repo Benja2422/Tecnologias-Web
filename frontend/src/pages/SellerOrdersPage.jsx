@@ -30,6 +30,7 @@ export default function SellerOrdersPage() {
   const [detail, setDetail] = useState(null); // { order, markShipped }
   const [ratesOpen, setRatesOpen] = useState(false);
   const [toast, setToast] = useState('');
+  const [failure, setFailure] = useState('');
 
   const now = new Date();
   const sorted = [...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -48,16 +49,18 @@ export default function SellerOrdersPage() {
       return;
     }
     console.log('[Emprendedor] Cambiar estado de pedido:', { orderId: o.id, antes: o.status, despues: next });
-    setOrderStatus(o.id, next);
-    setToast(`Pedido #${o.id}: ${next}.`);
+    Promise.resolve(setOrderStatus(o.id, next))
+      .then(() => setToast(`Pedido #${o.id}: ${next}.`))
+      .catch((err) => setFailure(err.message));
   };
   const saveShipping = (shipping, { markShipped }) => {
     const { order } = detail;
     console.log('[Emprendedor] Guardar despacho:', { orderId: order.id, ...shipping, marcarEnviado: markShipped });
-    setOrderShipping(order.id, shipping);
-    if (markShipped) setOrderStatus(order.id, 'Enviado');
-    setToast(markShipped ? `Pedido #${order.id}: Enviado por ${shipping.carrier ?? 'retiro en tienda'}${shipping.tracking ? ` (N° ${shipping.tracking})` : ''}.` : `Despacho del pedido #${order.id} guardado (${shipping.cost === 0 ? 'gratis' : formatPrice(shipping.cost)}).`);
     setDetail(null);
+    Promise.resolve(setOrderShipping(order.id, shipping))
+      .then(() => (markShipped ? setOrderStatus(order.id, 'Enviado', shipping) : undefined))
+      .then(() => setToast(markShipped ? `Pedido #${order.id}: Enviado por ${shipping.carrier ?? 'retiro en tienda'}${shipping.tracking ? ` (N° ${shipping.tracking})` : ''}.` : `Despacho del pedido #${order.id} guardado (${shipping.cost === 0 ? 'gratis' : formatPrice(shipping.cost)}).`))
+      .catch((err) => setFailure(err.message));
   };
   const saveRates = (rates) => {
     console.log('[Emprendedor] Guardar tarifas de despacho:', rates);
@@ -142,6 +145,9 @@ export default function SellerOrdersPage() {
       {ratesOpen && <ShippingRatesDialog rates={shippingRates} onSave={saveRates} onClose={() => setRatesOpen(false)} />}
       <Snackbar open={Boolean(toast)} autoHideDuration={3500} onClose={() => setToast('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="success" variant="filled" onClose={() => setToast('')}>{toast}</Alert>
+      </Snackbar>
+      <Snackbar open={Boolean(failure)} autoHideDuration={6000} onClose={() => setFailure('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity="error" variant="filled" onClose={() => setFailure('')}>{failure}</Alert>
       </Snackbar>
     </SellerLayout>
   );

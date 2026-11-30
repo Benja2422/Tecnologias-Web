@@ -1,39 +1,40 @@
+import { useMemo } from 'react';
+import { Alert } from '@mui/material';
 import MainLayout from '../components/templates/MainLayout';
+import PageContainer from '../components/atoms/PageContainer';
 import HeroBanner from '../components/organisms/HeroBanner';
 import ItemSection from '../components/organisms/ItemSection';
 import { useCart } from '../contexts/CartContext';
 import { useWishlist } from '../contexts/WishlistContext';
+import { useApi } from '../hooks/useApi';
+import { listCatalog } from '../services/catalogService';
 import { toCartLine } from '../utils/cart';
-import { currentUser, featuredProducts as allFeaturedProducts, featuredServices as allFeaturedServices } from '../utils/mockCatalog';
-import { liveFeatured } from '../utils/catalogAdmin';
 
+const FEATURED = 8;
+// Destacados: mejor calificados (con más reseñas como desempate)
+const best = (list, kind) => list
+  .filter((i) => i.kind === kind)
+  .sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount)
+  .slice(0, FEATURED);
+
+/** Inicio: productos y servicios destacados desde GET /api/catalogo. */
 export default function CatalogPage() {
   const { addItem } = useCart();
   const { ids: favoriteIds, toggle } = useWishlist();
-  // Sin lo que el administrador suspendió o dio de baja
-  const featuredProducts = liveFeatured(allFeaturedProducts, 'p');
-  const featuredServices = liveFeatured(allFeaturedServices, 's');
+  const { data, error } = useApi(() => listCatalog(), []);
+  const featuredProducts = useMemo(() => best(data ?? [], 'producto'), [data]);
+  const featuredServices = useMemo(() => best(data ?? [], 'servicio'), [data]);
 
-  const toggleFavorite = (item) => {
-    const kind = featuredServices.some((s) => s.id === item.id) ? 'servicio' : 'producto';
-    const adding = toggle(item, kind);
-    console.log(`[Lista de deseos] ${adding ? 'Añadir' : 'Quitar'}:`, { id: item.id, name: item.name, tipo: kind });
-  };
-
-  // TODO: conectar con src/services (carrito, solicitudes, búsqueda, sesión)
-  const addToCart = (item) => {
-    const line = toCartLine(item);
-    console.log('[Carrito] Añadir producto:', { productId: line.productId, name: line.name, variantId: null, quantity: 1, unitPrice: line.unitPrice });
-    addItem(line);
-  };
-  const requestService = (service) => console.log('Solicitar servicio:', service);
+  const toggleFavorite = (item) => toggle(item, item.kind);
+  const addToCart = (item) => addItem(toCartLine(item));
 
   return (
-    <MainLayout headerProps={{ user: currentUser }}>
-      <HeroBanner onCta={() => console.log('Ir al catálogo')} />
+    <MainLayout>
+      <HeroBanner onCta={() => window.scrollTo({ top: 520, behavior: 'smooth' })} />
+      {error && <PageContainer><Alert severity="error" sx={{ my: 3 }}>No se pudo cargar el catálogo: {error}</Alert></PageContainer>}
       <ItemSection
         title="Productos destacados"
-        seeAllHref="/productos"
+        seeAllHref="/categorias"
         items={featuredProducts}
         actionLabel="Añadir al carrito"
         onAction={addToCart}
@@ -42,10 +43,10 @@ export default function CatalogPage() {
       />
       <ItemSection
         title="Servicios destacados"
-        seeAllHref="/servicios"
+        seeAllHref="/categorias"
         items={featuredServices}
-        actionLabel="Solicitar servicio"
-        onAction={requestService}
+        actionLabel="Contratar servicio"
+        onAction={addToCart}
         favoriteIds={favoriteIds}
         onToggleFavorite={toggleFavorite}
       />

@@ -35,10 +35,13 @@ import ProfilePage from '../pages/ProfilePage';
 import AddressesPage from '../pages/AddressesPage';
 import AdminUsersPage from '../pages/AdminUsersPage';
 import SellerRoutes from './SellerRoutes';
+import RequireRole from './RequireRole';
 import NotFoundPage from '../pages/NotFoundPage';
 
-// TODO: proteger /perfil, /direcciones y /admin/* cuando exista la sesión en src/contexts
-// (las rutas /admin/* deben exigir además el rol de administrador, y /emprendedor/* el de emprendedor)
+// Rutas protegidas por rol (ver RequireRole): perfil, direcciones, checkout y pedidos (cliente o emprendedor), /emprendedor/* y /admin/*
+const BUYERS = ['Cliente', 'Emprendedor'];
+const ADMIN = ['Admin'];
+const SELLER = ['Emprendedor'];
 /** /categorias lleva a la primera categoría de productos vigente (el administrador puede cambiar el árbol). */
 function FirstCategoryRedirect() {
   const { trees } = useCategories();
@@ -53,15 +56,15 @@ export default function AppRoutes() {
       <Route path="/categorias" element={<FirstCategoryRedirect />} />
       <Route path="/categorias/:categoryId" element={<CategoryPage />} />
       <Route path="/carrito" element={<CartPage />} />
-      <Route path="/checkout/despacho" element={<CheckoutShippingPage />} />
-      <Route path="/checkout/pago" element={<CheckoutPaymentPage />} />
-      <Route path="/checkout/confirmacion/:orderId" element={<OrderConfirmationPage />} />
+      <Route path="/checkout/despacho" element={<RequireRole roles={BUYERS}><CheckoutShippingPage /></RequireRole>} />
+      <Route path="/checkout/pago" element={<RequireRole roles={BUYERS}><CheckoutPaymentPage /></RequireRole>} />
+      <Route path="/checkout/confirmacion/:orderId" element={<RequireRole roles={BUYERS}><OrderConfirmationPage /></RequireRole>} />
       <Route path="/buscar" element={<SearchResultsPage />} />
       <Route path="/producto/:productId" element={<ProductDetailPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/registro" element={<RegisterPage />} />
-      <Route path="/perfil" element={<ProfilePage />} />
-      <Route path="/direcciones" element={<AddressesPage />} />
+      <Route path="/perfil" element={<RequireRole><ProfilePage /></RequireRole>} />
+      <Route path="/direcciones" element={<RequireRole roles={BUYERS}><AddressesPage /></RequireRole>} />
       <Route path="/resenas" element={<ReviewsPage />} />
       <Route path="/lista-deseos" element={<WishlistPage />} />
       <Route path="/mensajes" element={<MessagesPage />} />
@@ -69,24 +72,24 @@ export default function AppRoutes() {
       <Route path="/cotizaciones" element={<QuotationsPage />} />
       <Route path="/cotizaciones/:quotationId" element={<QuotationDetailPage />} />
       <Route path="/cotizaciones/:quotationId/documento" element={<QuotationDocumentPage />} />
-      <Route path="/pedidos" element={<OrdersPage />} />
-      <Route path="/pedidos/:orderId" element={<OrderDetailPage />} />
+      <Route path="/pedidos" element={<RequireRole roles={BUYERS}><OrdersPage /></RequireRole>} />
+      <Route path="/pedidos/:orderId" element={<RequireRole roles={BUYERS}><OrderDetailPage /></RequireRole>} />
       <Route path="/devoluciones" element={<ClaimsPage />} />
       <Route path="/devoluciones/:claimId" element={<ClaimDetailPage />} />
       <Route path="/vender" element={<Navigate to="/emprendedor" replace />} />
-      <Route path="/emprendedor/*" element={<SellerRoutes />} />
-      <Route path="/admin" element={<AdminDashboardPage />} />
-      <Route path="/admin/usuarios" element={<AdminUsersPage />} />
-      <Route path="/admin/empresas" element={<AdminCompaniesPage />} />
-      <Route path="/admin/consultas" element={<AdminQueriesPage />} />
-      <Route path="/admin/consultas/reporte" element={<AdminQueryReportPage />} />
-      <Route path="/admin/productos" element={<AdminCatalogPage />} />
-      <Route path="/admin/pedidos" element={<AdminOrdersPage />} />
-      <Route path="/admin/cotizaciones" element={<AdminQuotationsPage />} />
-      <Route path="/admin/pedidos/historial" element={<AdminSalesReportPage />} />
-      <Route path="/admin/pedidos/:orderId/comprobante" element={<AdminReceiptPage />} />
-      <Route path="/admin/categorias" element={<AdminCategoriesPage />} />
-      <Route path="/admin/moderacion" element={<AdminModerationPage />} />
+      <Route path="/emprendedor/*" element={<RequireRole roles={SELLER}><SellerRoutes /></RequireRole>} />
+      <Route path="/admin" element={<RequireRole roles={ADMIN}><AdminDashboardPage /></RequireRole>} />
+      <Route path="/admin/usuarios" element={<RequireRole roles={ADMIN}><AdminUsersPage /></RequireRole>} />
+      <Route path="/admin/empresas" element={<RequireRole roles={ADMIN}><AdminCompaniesPage /></RequireRole>} />
+      <Route path="/admin/consultas" element={<RequireRole roles={ADMIN}><AdminQueriesPage /></RequireRole>} />
+      <Route path="/admin/consultas/reporte" element={<RequireRole roles={ADMIN}><AdminQueryReportPage /></RequireRole>} />
+      <Route path="/admin/productos" element={<RequireRole roles={ADMIN}><AdminCatalogPage /></RequireRole>} />
+      <Route path="/admin/pedidos" element={<RequireRole roles={ADMIN}><AdminOrdersPage /></RequireRole>} />
+      <Route path="/admin/cotizaciones" element={<RequireRole roles={ADMIN}><AdminQuotationsPage /></RequireRole>} />
+      <Route path="/admin/pedidos/historial" element={<RequireRole roles={ADMIN}><AdminSalesReportPage /></RequireRole>} />
+      <Route path="/admin/pedidos/:orderId/comprobante" element={<RequireRole roles={ADMIN}><AdminReceiptPage /></RequireRole>} />
+      <Route path="/admin/categorias" element={<RequireRole roles={ADMIN}><AdminCategoriesPage /></RequireRole>} />
+      <Route path="/admin/moderacion" element={<RequireRole roles={ADMIN}><AdminModerationPage /></RequireRole>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

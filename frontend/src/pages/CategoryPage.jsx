@@ -11,10 +11,9 @@ import { useCart } from '../contexts/CartContext';
 import { useCategories } from '../contexts/CategoriesContext';
 import { useWishlist } from '../contexts/WishlistContext';
 import { toCartLine } from '../utils/cart';
-import { currentUser } from '../utils/mockCatalog';
-import { getCategory, getCategoryPath, getCategoryType, getFirstCategoryId } from '../utils/mockCategories';
-import { getProductsByCategory } from '../utils/mockProducts';
-import { getServicesByCategory } from '../utils/mockServices';
+import { getCategory, getCategoryDbId, getCategoryPath, getCategoryType, getFirstCategoryId } from '../utils/mockCategories';
+import { useApi } from '../hooks/useApi';
+import { listCatalog } from '../services/catalogService';
 import { DEFAULT_SORT, SORT_OPTIONS, sortItems } from '../utils/sortItems';
 import { colors } from '../utils/theme';
 
@@ -22,12 +21,12 @@ const PAGE_SIZE = 6;
 
 const TYPES = {
   productos: { actionLabel: 'Añadir al carrito', singular: 'producto', plural: 'productos', empty: 'Todavía no hay productos en esta categoría.' },
-  servicios: { actionLabel: 'Solicitar servicio', singular: 'servicio', plural: 'servicios', empty: 'Todavía no hay servicios en esta categoría.' },
+  servicios: { actionLabel: 'Contratar servicio', singular: 'servicio', plural: 'servicios', empty: 'Todavía no hay servicios en esta categoría.' },
 };
 
 function CategoryNotFound() {
   return (
-    <MainLayout headerProps={{ user: currentUser }}>
+    <MainLayout>
       <PageContainer sx={{ py: 10, textAlign: 'center' }}>
         <Typography component="h1" sx={{ fontSize: 28, fontWeight: 700, color: colors.text }}>Categoría no encontrada</Typography>
         <Typography sx={{ mt: 1.5, mb: 4, color: colors.muted }}>Es posible que la categoría ya no exista.</Typography>
@@ -52,11 +51,10 @@ export default function CategoryPage() {
   const sort = SORT_OPTIONS.some((o) => o.id === params.get('orden')) ? params.get('orden') : DEFAULT_SORT;
   const copy = TYPES[type];
 
-  const results = useMemo(() => {
-    if (!category) return [];
-    const list = type === 'servicios' ? getServicesByCategory(category.id) : getProductsByCategory(category.id);
-    return sortItems(list, sort);
-  }, [category, type, sort]);
+  // GET /api/catalogo?categoriaId=… (incluye las subcategorías)
+  const dbId = category ? getCategoryDbId(category.id) : null;
+  const { data, loading, error } = useApi(() => (dbId ? listCatalog({ categoriaId: dbId }) : Promise.resolve([])), [dbId]);
+  const results = useMemo(() => sortItems(data ?? [], sort), [data, sort]);
 
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const page = Math.min(Math.max(parseInt(params.get('pagina') ?? '1', 10) || 1, 1), totalPages);
@@ -87,22 +85,9 @@ export default function CategoryPage() {
 
   const getHref = (id) => `/categorias/${id}`;
 
-  const toggleFavorite = (item) => {
-    const kind = type === 'servicios' ? 'servicio' : 'producto';
-    const adding = toggle(item, kind);
-    console.log(`[Lista de deseos] ${adding ? 'Añadir' : 'Quitar'}:`, { id: item.id, name: item.name, tipo: kind });
-  };
-
-  // TODO: conectar con src/services (carrito y solicitudes de servicio)
-  const handleAction = (item) => {
-    if (type === 'servicios') {
-      console.log('[Servicios] Solicitar servicio:', { serviceId: item.id, name: item.name, price: item.price });
-      return;
-    }
-    const line = toCartLine(item, { variant: item.variant });
-    console.log('[Carrito] Añadir producto:', { productId: line.productId, name: line.name, variantId: item.variant?.id ?? null, quantity: 1, unitPrice: line.unitPrice });
-    addItem(line);
-  };
+  const toggleFavorite = (item) => toggle(item, item.kind);
+  // Productos y servicios se agregan al carrito (el pedido los guarda como ITEM_ORDEN)
+  const handleAction = (item) => addItem(toCartLine(item));
 
   if (!category) return <CategoryNotFound />;
 
@@ -115,7 +100,6 @@ export default function CategoryPage() {
 
   return (
     <CategoryLayout
-      headerProps={{ user: currentUser }}
       sidebar={
         <CategorySidebar
           categories={trees[type]}
@@ -144,7 +128,7 @@ export default function CategoryPage() {
         onAction={handleAction}
         favoriteIds={favoriteIds}
         onToggleFavorite={toggleFavorite}
-        emptyMessage={copy.empty}
+        emptyMessage={loading ? 'Cargando…' : error ? `No se pudo cargar el catálogo: ${error}` : copy.empty}
       />
     </CategoryLayout>
   );

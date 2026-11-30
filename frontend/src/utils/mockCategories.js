@@ -81,14 +81,17 @@ const loadTrees = () => {
 export let categoryTrees = loadTrees();
 
 const index = new Map();
+const byDbId = new Map(); // id de la base (CATEGORIA.Categoria_ID) → id del árbol
 const walk = (nodes, type, path = []) =>
   nodes.forEach((category) => {
     const nodePath = [...path, category];
     index.set(category.id, { category, path: nodePath, type });
+    if (category.dbId != null) byDbId.set(category.dbId, category.id);
     if (category.children) walk(category.children, type, nodePath);
   });
 const rebuildIndex = () => {
   index.clear();
+  byDbId.clear();
   Object.entries(categoryTrees).forEach(([type, nodes]) => walk(nodes, type));
 };
 rebuildIndex();
@@ -124,3 +127,9 @@ export const getCategoryScopeIds = (id) => {
 
 /** Primera categoría de cada árbol: destino al cambiar entre Productos y Servicios. */
 export const getFirstCategoryId = (type) => categoryTrees[type]?.[0]?.id ?? null;
+
+/** Id en la base de datos (CATEGORIA.Categoria_ID) de una categoría del árbol, o null si no viene de la API. */
+export const getCategoryDbId = (id) => index.get(id)?.category.dbId ?? null;
+
+/** Id del árbol a partir del id de la base (para mostrar las publicaciones que vienen de la API). */
+export const getCategoryIdByDbId = (dbId) => byDbId.get(dbId) ?? null;

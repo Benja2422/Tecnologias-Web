@@ -23,3 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 Claude outputs/*
+
+# Variables de entorno (URL de la API)
+.env
+.env.*
+!.env.example

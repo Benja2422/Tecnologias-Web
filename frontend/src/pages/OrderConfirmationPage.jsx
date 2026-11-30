@@ -30,14 +30,15 @@ const Detail = ({ label, children }) => (
 export default function OrderConfirmationPage() {
   const navigate = useNavigate();
   const { orderId } = useParams();
-  const { getOrder } = useCheckout();
+  const { getOrder, ordersLoading } = useCheckout();
   const order = getOrder(orderId);
-  if (!order) return <Navigate to="/" replace />;
+  if (!order && ordersLoading) return null;
+  if (!order) return <Navigate to="/pedidos" replace />;
 
   const { items, totals, shipping, address, payment, seller } = order;
   const firstName = order.recipient.split(' ')[0];
   const paymentText = payment.method === 'tarjeta'
-    ? `Tarjeta de crédito ****${payment.last4}`
+    ? `${payment.brand ?? 'Tarjeta de crédito'} ****${payment.last4}`
     : `Transferencia bancaria (código ${payment.code})`;
 
   return (
@@ -84,7 +85,7 @@ export default function OrderConfirmationPage() {
           <Row label="Subtotal productos" value={formatPrice(totals.subtotal)} />
           {shipping && <Row label={shipping.name} value={totals.shipping === 0 ? 'Gratis' : formatPrice(totals.shipping)} />}
           <Row label="Neto" value={formatPrice(totals.neto)} />
-          <Row label="IVA (19%)" value={formatPrice(totals.iva)} />
+          <Row label="IVA incluido (19%)" value={formatPrice(totals.iva)} />
           <Box sx={{ mt: 0.5, pt: 1.5, borderTop: '2px solid #333' }}>
             <Row label="Total pagado" value={formatPrice(totals.total)} strong accent />
           </Box>

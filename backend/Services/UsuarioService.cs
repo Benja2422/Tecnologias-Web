@@ -114,7 +114,7 @@ public class UsuarioService(TodoMartContext db) : IUsuarioService
     }
 
     /// <summary>
-    /// Elimina la cuenta con sus correos, teléfonos y direcciones. Si tiene pedidos o publicaciones
+    /// Elimina la cuenta con sus correos, teléfonos, direcciones y empresa. Si tiene pedidos o publicaciones
     /// se rechaza (en ese caso corresponde suspenderla). El trigger TRG_PROTEGER_CLIENTE también puede impedirlo.
     /// </summary>
     public async Task EliminarAsync(string rut, string adminRun)
@@ -139,6 +139,7 @@ public class UsuarioService(TodoMartContext db) : IUsuarioService
         await db.Direcciones.Where(d => d.UsuarioId == run).ExecuteDeleteAsync();
         await db.Telefonos.Where(t => t.UsuarioId == run).ExecuteDeleteAsync();
         await db.Correos.Where(c => c.UsuarioId == run).ExecuteDeleteAsync();
+        await db.Empresas.Where(e => e.UsuarioId == run).ExecuteDeleteAsync();
         await db.Usuarios.Where(x => x.Run == run).ExecuteDeleteAsync();
 
         await tx.CommitAsync();

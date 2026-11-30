@@ -1,5 +1,5 @@
 // Reglas de las cotizaciones de productos (lado cliente). Los precios incluyen IVA (19 %).
-import { IVA_RATE } from './cart';
+import { netoDe } from './cart';
 
 export const QUOTE_VALID_DAYS = 15; // vigencia fija desde que se solicita
 export const QUOTE_DELETE_DAYS = 45; // la cotización se elimina a los 45 días de creada
@@ -71,10 +71,10 @@ export function quoteLines(q, now = new Date()) {
   });
 }
 
-/** Totales con IVA incluido: neto = total / 1,19 (309.400 → neto 260.000, IVA 49.400). */
+/** Totales con IVA incluido: neto = total / 1,19 (309.400 → neto 260.000, IVA 49.400). La base solo guarda el total. */
 export function quoteTotals(lines) {
   const total = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
-  const neto = Math.floor(total / (1 + IVA_RATE));
+  const neto = netoDe(total);
   return { neto, iva: total - neto, total };
 }
 

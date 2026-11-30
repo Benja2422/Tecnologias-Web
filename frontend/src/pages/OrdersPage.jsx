@@ -6,8 +6,6 @@ import OrdersTable from '../components/organisms/OrdersTable';
 import PaginationBar from '../components/molecules/PaginationBar';
 import { useCheckout } from '../contexts/CheckoutContext';
 import { ORDER_STATUSES, getOrderStatus } from '../utils/orders';
-import { currentUser } from '../utils/mockCatalog';
-import { mockProfile } from '../utils/mockProfile';
 import { colors } from '../utils/theme';
 
 const PAGE_SIZE = 10;
@@ -17,7 +15,7 @@ const slug = (s) => s.toLowerCase();
 export default function OrdersPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { orders } = useCheckout();
+  const { orders, ordersLoading, ordersError } = useCheckout();
 
   const status = ORDER_STATUSES.find((s) => slug(s) === params.get('estado')) ?? null;
   const filtered = status ? orders.filter((o) => getOrderStatus(o) === status) : orders;
@@ -36,7 +34,7 @@ export default function OrdersPage() {
   };
 
   return (
-    <AccountLayout maxWidth={1600} headerProps={{ user: { ...currentUser, name: mockProfile.fullName } }}>
+    <AccountLayout maxWidth={1600}>
       <Typography component="h1" sx={{ fontSize: { xs: 28, md: 36 }, fontWeight: 600, color: colors.text }}>Mis Pedidos</Typography>
       <Typography sx={{ mt: 1.5, fontSize: 16, color: colors.muted }}>Visualiza y gestiona el historial de tus compras y contrataciones</Typography>
 
@@ -48,7 +46,7 @@ export default function OrdersPage() {
         {filtered.length === 0 ? (
           <Box role="status" sx={{ py: 8, textAlign: 'center', border: '1px dashed #D9D9D9', borderRadius: 3 }}>
             <Typography sx={{ fontSize: 16, color: colors.muted }}>
-              {status ? `No tienes pedidos con estado "${status}".` : 'Aún no has hecho pedidos.'}
+              {ordersLoading ? 'Cargando pedidos…' : ordersError ? `No se pudieron cargar tus pedidos: ${ordersError}` : status ? `No tienes pedidos con estado "${status}".` : 'Aún no has hecho pedidos.'}
             </Typography>
           </Box>
         ) : (

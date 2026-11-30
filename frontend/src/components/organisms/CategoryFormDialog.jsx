@@ -35,7 +35,7 @@ export default function CategoryFormDialog({ tree, typeLabel, category = null, p
     ...entries.map((e) => ({ id: e.node.id, name: e.path.join(' › '), depth: e.depth, label: e.node.name })),
   ];
 
-  const submit = (ev) => {
+  const submit = async (ev) => {
     ev.preventDefault();
     const clean = name.trim().replace(/\s+/g, ' ');
     const target = parent === ROOT ? null : parent;
@@ -45,7 +45,7 @@ export default function CategoryFormDialog({ tree, typeLabel, category = null, p
     setError(message);
     if (message) return;
     try {
-      onSave({ name: clean, parentId: target });
+      await onSave({ name: clean, parentId: target });
     } catch (err) {
       setFormError(err?.message || 'No pudimos guardar la categoría.');
     }

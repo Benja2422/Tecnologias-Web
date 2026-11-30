@@ -32,8 +32,8 @@ export default function CategoryAdminTree({ nodes, depth = 0, counts, isExpanded
               last={index === nodes.length - 1}
               onAdd={() => onAdd(node)}
               onEdit={() => onEdit(node)}
-              onUp={() => onShift(node, -1)}
-              onDown={() => onShift(node, 1)}
+              onUp={onShift && (() => onShift(node, -1))}
+              onDown={onShift && (() => onShift(node, 1))}
               onDelete={() => onDelete(node, itemCount)}
             />
             {expanded && (

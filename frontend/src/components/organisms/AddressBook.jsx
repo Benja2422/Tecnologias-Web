@@ -1,40 +1,42 @@
 import { useState } from 'react';
-import { Box, Button, Typography } from '@mui/material';
+import { Alert, Box, Button, Typography } from '@mui/material';
 import AddressCard from '../molecules/AddressCard';
 import AddressDialog from '../molecules/AddressDialog';
 import ConfirmDialog from '../molecules/ConfirmDialog';
 import { colors } from '../../utils/theme';
 import { formatAddress } from '../../utils/format';
 
-// Garantiza que siempre exista una dirección principal
-const ensurePrincipal = (list) =>
-  list.length && !list.some((a) => a.isPrincipal)
-    ? list.map((a, i) => (i === 0 ? { ...a, isPrincipal: true } : a))
-    : list;
-
 /**
  * "Mis direcciones": encabezado + botón Añadir + tarjetas con Editar / Eliminar.
  * addresses: [{ id, label?, isPrincipal, street, number, apartment?, sector?, reference?, regionId, region, provinceId, province, communeId, commune }]
  * Siempre debe quedar al menos una dirección (requerimiento 4): la única no se puede eliminar.
- * onChange(nextAddresses, message?) — message es el aviso a mostrar al usuario.
+ * onSave(address) y onDelete(address) guardan en la API (async) y devuelven el aviso a mostrar; si lanzan un Error, se muestra su mensaje.
  */
-export default function AddressBook({ addresses, onChange }) {
+export default function AddressBook({ addresses, onSave, onDelete, onNotice, loading = false, loadError = '' }) {
   const [dialog, setDialog] = useState(null); // null | { address: Address | null }  (null = crear)
   const [toDelete, setToDelete] = useState(null);
+  const [error, setError] = useState('');
 
-  const save = (address) => {
-    const editing = dialog.address;
-    let next = editing ? addresses.map((a) => (a.id === editing.id ? address : a)) : [...addresses, address];
-    // Solo una dirección principal: si esta lo es, las demás dejan de serlo
-    if (address.isPrincipal) next = next.map((a) => (a.id === address.id ? a : { ...a, isPrincipal: false }));
-    onChange(ensurePrincipal(next), editing ? 'Dirección actualizada' : 'Dirección añadida');
-    setDialog(null);
+  const save = async (address) => {
+    setError('');
+    try {
+      await onSave(address);
+      onNotice?.(dialog.address ? 'Dirección actualizada' : 'Dirección añadida');
+      setDialog(null);
+    } catch (err) {
+      setError(err.message);
+      setDialog(null);
+    }
   };
 
-  const confirmDelete = () => {
-    // TODO: persistir con src/services
-    console.log('[Dirección] Eliminar dirección:', toDelete);
-    onChange(ensurePrincipal(addresses.filter((a) => a.id !== toDelete.id)), 'Dirección eliminada');
+  const confirmDelete = async () => {
+    setError('');
+    try {
+      await onDelete(toDelete);
+      onNotice?.('Dirección eliminada');
+    } catch (err) {
+      setError(err.message);
+    }
     setToDelete(null);
   };
 
@@ -64,7 +66,11 @@ export default function AddressBook({ addresses, onChange }) {
         </Button>
       </Box>
 
-      {addresses.length === 0 ? (
+      {(error || loadError) && <Alert severity="error" onClose={error ? () => setError('') : undefined} sx={{ mb: 3 }}>{error || loadError}</Alert>}
+
+      {loading && addresses.length === 0 ? (
+        <Typography sx={{ py: 8, textAlign: 'center', color: colors.muted }}>Cargando direcciones…</Typography>
+      ) : addresses.length === 0 ? (
         <Box sx={{ py: 8, textAlign: 'center', border: '1px dashed #D9D9D9', borderRadius: 3 }}>
           <Typography sx={{ fontSize: 16, color: colors.muted }}>Aún no tienes direcciones guardadas.</Typography>
         </Box>

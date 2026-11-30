@@ -4,6 +4,7 @@ const STYLES = {
   Cliente: { color: '#4B5563', bg: '#F0F0F0' },
   Emprendedor: { color: '#2755B8', bg: '#E8EEFB' },
   'Cliente/Emprendedor': { color: '#B3123F', bg: '#FDE8EE' },
+  Administrador: { color: '#92400E', bg: '#FEF3C7' },
 };
 
 export default function AccountTypeBadge({ type }) {

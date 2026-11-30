@@ -1,0 +1,21 @@
+# Servicio systemd de la API TodoMart en la Raspberry Pi.
+# Instalar:  sudo cp todomart-api.service /etc/systemd/system/
+#            sudo systemctl daemon-reload && sudo systemctl enable --now todomart-api
+[Unit]
+Description=TodoMart API (ASP.NET Core 8)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=icinf
+WorkingDirectory=/home/icinf/api
+ExecStart=/home/icinf/.dotnet/dotnet /home/icinf/api/backend.dll
+Environment=DOTNET_ROOT=/home/icinf/.dotnet
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://0.0.0.0:5000
+Restart=always
+RestartSec=5
+SyslogIdentifier=todomart-api
+
+[Install]
+WantedBy=multi-user.target

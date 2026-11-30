@@ -6,7 +6,8 @@ import PasswordField from '../molecules/PasswordField';
 import TextInput from '../atoms/TextInput';
 import PrimaryButton from '../atoms/PrimaryButton';
 import SecondaryButton from '../atoms/SecondaryButton';
-import { ACCOUNT_TYPES } from '../../utils/constants';
+import { USER_TYPES as ACCOUNT_TYPES } from '../../services/userService';
+import { LIMITS } from '../../utils/limits';
 import { colors } from '../../utils/theme';
 import { formatRut, isValidRut, formatDate, isValidDate, isAdult, formatName, isValidName, isValidEmail, passwordError } from '../../utils/validators';
 import TooltipIconButton from '../atoms/TooltipIconButton';
@@ -16,7 +17,8 @@ const full = { gridColumn: '1 / -1' };
 /**
  * Modal para crear o editar un usuario (admin). Se monta solo cuando está abierto.
  * - user = null  → modo "crear" (contraseña obligatoria)
- * - user = {...} → modo "editar" (contraseña opcional: vacía = se mantiene la actual)
+ * - user = {...} → modo "editar": nombre, apellido, tipo de cuenta y estado (suspender con motivo).
+ *   El RUN, la fecha de nacimiento, el correo y la contraseña no se cambian desde aquí.
  * onSave(values) puede lanzar un Error; el mensaje se muestra dentro del modal.
  */
 export default function UserFormDialog({ user = null, onSave, onClose }) {
@@ -29,6 +31,8 @@ export default function UserFormDialog({ user = null, onSave, onClose }) {
     email: user?.email ?? '',
     password: '',
     accountType: user?.accountType ?? ACCOUNT_TYPES[0],
+    status: user?.status ?? 'Activo',
+    suspensionReason: user?.suspensionReason ?? '',
   });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -48,12 +52,16 @@ export default function UserFormDialog({ user = null, onSave, onClose }) {
     const e = {};
     if (!isValidName(values.firstName)) e.firstName = 'Ingresa un nombre válido (solo letras)';
     if (!isValidName(values.lastName)) e.lastName = 'Ingresa un apellido válido (solo letras)';
-    if (!isValidRut(values.rut)) e.rut = 'Ingresa un RUN válido';
-    if (!isValidDate(values.birthDate)) e.birthDate = 'Usa el formato DD/MM/AAAA';
-    else if (!isAdult(values.birthDate)) e.birthDate = 'Debe ser mayor de 18 años';
-    if (!isValidEmail(values.email)) e.email = 'Ingresa un correo válido';
-    if (isCreate && !values.password) e.password = 'Ingresa una contraseña';
-    else if (values.password && passwordError(values.password)) e.password = passwordError(values.password);
+    if (isCreate) {
+      if (!isValidRut(values.rut)) e.rut = 'Ingresa un RUN válido';
+      if (!isValidDate(values.birthDate)) e.birthDate = 'Usa el formato DD/MM/AAAA';
+      else if (!isAdult(values.birthDate)) e.birthDate = 'Debe ser mayor de 18 años';
+      if (!isValidEmail(values.email)) e.email = 'Ingresa un correo válido';
+      if (!values.password) e.password = 'Ingresa una contraseña';
+      else if (passwordError(values.password)) e.password = passwordError(values.password);
+    } else if (values.status === 'Suspendido' && !values.suspensionReason.trim()) {
+      e.suspensionReason = 'Indica el motivo de la suspensión';
+    }
     if (!ACCOUNT_TYPES.includes(values.accountType)) e.accountType = 'Selecciona un tipo de usuario';
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -88,7 +96,7 @@ export default function UserFormDialog({ user = null, onSave, onClose }) {
             {isCreate ? 'Crear usuario' : 'Editar usuario'}
           </Typography>
           <Typography component="span" sx={{ display: 'block', fontSize: 13, color: colors.muted }}>
-            {isCreate ? 'Completa los datos de la nueva cuenta' : `ID: ${user.id}`}
+            {isCreate ? 'Completa los datos de la nueva cuenta' : `RUN: ${user.rut}`}
           </Typography>
         </Box>
         <TooltipIconButton aria-label="Cerrar" onClick={onClose} disabled={saving} sx={{ mt: -0.5, mr: -1 }}><CloseIcon /></TooltipIconButton>
@@ -104,25 +112,23 @@ export default function UserFormDialog({ user = null, onSave, onClose }) {
             <TextInput id="userLastName" autoComplete="off" placeholder="Ej. Pérez" {...set('lastName', formatName)} />
           </FormField>
           <FormField label="RUN" htmlFor="userRut">
-            <TextInput id="userRut" placeholder="12.345.678-9" {...set('rut', formatRut)} />
+            <TextInput id="userRut" placeholder="12.345.678-9" disabled={!isCreate} {...set('rut', formatRut)} />
           </FormField>
           <FormField label="Fecha de nacimiento" htmlFor="userBirthDate">
-            <TextInput id="userBirthDate" placeholder="DD/MM/AAAA" inputProps={{ inputMode: 'numeric' }} {...set('birthDate', formatDate)} />
+            <TextInput id="userBirthDate" placeholder="DD/MM/AAAA" disabled={!isCreate} inputProps={{ inputMode: 'numeric' }} {...set('birthDate', formatDate)} />
           </FormField>
           <Box sx={full}>
             <FormField label="Correo electrónico" htmlFor="userEmail">
-              <TextInput id="userEmail" type="email" autoComplete="off" placeholder="correo@ejemplo.cl" {...set('email')} />
+              <TextInput id="userEmail" type="email" autoComplete="off" disabled={!isCreate} placeholder="correo@ejemplo.cl" {...set('email', (v) => v.slice(0, LIMITS.email))} />
             </FormField>
           </Box>
-          <Box sx={full}>
-            <FormField
-              label="Contraseña"
-              htmlFor="userPassword"
-              hint={isCreate ? 'Mínimo 8 caracteres, con letras y números' : 'Déjala en blanco para mantener la contraseña actual'}
-            >
-              <PasswordField id="userPassword" placeholder={isCreate ? 'Contraseña' : 'Nueva contraseña'} {...set('password')} />
-            </FormField>
-          </Box>
+          {isCreate && (
+            <Box sx={full}>
+              <FormField label="Contraseña" htmlFor="userPassword" hint="Mínimo 8 caracteres, con letras y números. Se guarda cifrada con bcrypt.">
+                <PasswordField id="userPassword" placeholder="Contraseña" {...set('password')} />
+              </FormField>
+            </Box>
+          )}
           <Box sx={full}>
             <FormField label="Tipo de usuario" htmlFor="userAccountType">
               <TextInput
@@ -135,6 +141,25 @@ export default function UserFormDialog({ user = null, onSave, onClose }) {
               </TextInput>
             </FormField>
           </Box>
+          {!isCreate && (
+            <>
+              <Box sx={full}>
+                <FormField label="Estado" htmlFor="userStatus">
+                  <TextInput id="userStatus" select {...set('status')}>
+                    <MenuItem value="Activo">Activo</MenuItem>
+                    <MenuItem value="Suspendido">Suspendido</MenuItem>
+                  </TextInput>
+                </FormField>
+              </Box>
+              {values.status === 'Suspendido' && (
+                <Box sx={full}>
+                  <FormField label="Motivo de la suspensión" htmlFor="userSuspensionReason" hint="Al suspender la cuenta, sus publicaciones activas también quedan suspendidas.">
+                    <TextInput id="userSuspensionReason" multiline minRows={2} placeholder="Ej. Incumplimiento de las políticas de la plataforma" {...set('suspensionReason', (v) => v.slice(0, 256))} />
+                  </FormField>
+                </Box>
+              )}
+            </>
+          )}
         </Box>
       </DialogContent>
 

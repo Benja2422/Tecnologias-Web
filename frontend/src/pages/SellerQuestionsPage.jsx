@@ -27,6 +27,7 @@ export default function SellerQuestionsPage() {
   const [status, setStatus] = useState(null);
   const [page, setPage] = useState(1);
   const [toast, setToast] = useState('');
+  const [failure, setFailure] = useState('');
 
   const now = new Date();
   const statusOf = (q) => (q.answer ? 'Respondida' : 'Pendiente');
@@ -42,8 +43,9 @@ export default function SellerQuestionsPage() {
 
   const publish = (q, text) => {
     console.log('[Emprendedor] Responder pregunta:', { questionId: q.id, itemId: q.itemId, largo: text.length });
-    answerQuestion(q.id, text);
-    setToast(`Respuesta publicada en "${q.product}".`);
+    Promise.resolve(answerQuestion(q.id, text))
+      .then(() => setToast(`Respuesta publicada en "${q.product}".`))
+      .catch((err) => setFailure(err.message));
   };
 
   return (
@@ -100,6 +102,9 @@ export default function SellerQuestionsPage() {
 
       <Snackbar open={Boolean(toast)} autoHideDuration={3500} onClose={() => setToast('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="success" variant="filled" onClose={() => setToast('')}>{toast}</Alert>
+      </Snackbar>
+      <Snackbar open={Boolean(failure)} autoHideDuration={6000} onClose={() => setFailure('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity="error" variant="filled" onClose={() => setFailure('')}>{failure}</Alert>
       </Snackbar>
     </SellerLayout>
   );

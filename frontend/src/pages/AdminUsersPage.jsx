@@ -1,21 +1,22 @@
-import { useMemo, useState } from 'react';
-import { Alert, Box, Snackbar, Typography } from '@mui/material';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Box, InputAdornment, MenuItem, Snackbar, Typography } from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
 import AdminLayout from '../components/templates/AdminLayout';
 import UserStats from '../components/organisms/UserStats';
 import UsersTable from '../components/organisms/UsersTable';
 import UserFormDialog from '../components/organisms/UserFormDialog';
 import ConfirmDialog from '../components/molecules/ConfirmDialog';
 import PrimaryButton from '../components/atoms/PrimaryButton';
+import TextInput from '../components/atoms/TextInput';
 import { colors } from '../utils/theme';
 import { downloadCsv } from '../utils/csv';
-import { mockAdmin, mockUsers } from '../utils/mockUsers';
-import { currentUser } from '../utils/mockCatalog';
+import { mockAdmin } from '../utils/mockUsers';
+import { USER_TYPES, createUser, deleteUser as removeUser, listUsers, updateUser, userStats } from '../services/userService';
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 10;
 const CRUMBS = [{ label: 'Panel de Administración', href: '/admin' }, { label: 'Usuarios' }];
 
 const CSV_COLUMNS = [
-  { header: 'ID', value: (u) => u.id },
   { header: 'Nombre', value: (u) => `${u.firstName} ${u.lastName}` },
   { header: 'RUT', value: (u) => u.rut },
   { header: 'Correo electrónico', value: (u) => u.email },
@@ -23,75 +24,76 @@ const CSV_COLUMNS = [
   { header: 'Estado', value: (u) => u.status },
 ];
 
-const nextId = (users) => `#${Math.max(...users.map((u) => Number(u.id.slice(1)))) + 1}`;
+const filterSx = { '& .MuiOutlinedInput-root': { height: 40, borderRadius: '6px', bgcolor: '#fff' }, '& .MuiOutlinedInput-input, & .MuiSelect-select': { py: 0, fontSize: 14 } };
 
-// RUN y correo deben ser únicos
-const findConflict = (users, { rut, email }, ignoreId) => {
-  const others = users.filter((u) => u.id !== ignoreId);
-  if (others.some((u) => u.rut === rut)) return 'Ya existe un usuario con ese RUN';
-  if (others.some((u) => u.email.toLowerCase() === email.toLowerCase())) return 'Ya existe un usuario con ese correo';
-  return '';
-};
-
+/** CRUD de usuarios del administrador contra /api/usuarios (paginado y filtrado en el servidor). */
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState(mockUsers);
+  const [users, setUsers] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [stats, setStats] = useState({ total: 0, activeClients: 0, entrepreneurs: 0, suspended: 0 });
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [type, setType] = useState('');
+  const [status, setStatus] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [dialog, setDialog] = useState(null); // null | { user: User | null }  (null = crear)
   const [deleting, setDeleting] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
   const [toast, setToast] = useState('');
 
-  // TODO: estas cifras y la paginación deberían venir del backend (src/services)
-  const stats = useMemo(() => {
-    const active = users.filter((u) => u.status === 'Activo');
-    return {
-      total: users.length,
-      activeClients: active.filter((u) => u.accountType.includes('Cliente')).length,
-      entrepreneurs: active.filter((u) => u.accountType.includes('Emprendedor')).length,
-      suspended: users.length - active.length,
-    };
-  }, [users]);
+  const load = useCallback(async () => {
+    try {
+      const [list, numbers] = await Promise.all([
+        listUsers({ page, pageSize: PAGE_SIZE, search: search.trim(), type, status }),
+        userStats(),
+      ]);
+      setUsers(list.users);
+      setTotal(list.total);
+      setStats(numbers);
+      setLoadError('');
+    } catch (err) {
+      setLoadError(err.message);
+    }
+  }, [page, search, type, status]);
 
-  const totalPages = Math.max(1, Math.ceil(users.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const visible = users.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  // Espera un momento mientras se escribe en el buscador
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
 
-  // Envío del modal (crear o actualizar). Si lanza un Error, el modal muestra el mensaje.
+  // Envío del modal (crear o actualizar). Si lanza un Error, el modal muestra el mensaje de la API.
   const submitUser = async (values) => {
     const target = dialog.user;
-    const conflict = findConflict(users, values, target?.id);
-    if (conflict) throw new Error(conflict);
-
-    // `password` solo viene si se escribió una (siempre en "crear")
-    const { password, ...data } = values;
-
     if (target) {
-      // TODO: actualizar vía src/services
-      console.log('[Admin/Usuarios] Actualizar usuario:', { id: target.id, ...values });
-      setUsers((prev) => prev.map((u) => (u.id === target.id ? { ...u, ...data } : u)));
+      await updateUser(target.id, values);
       setToast('Usuario actualizado');
     } else {
-      // TODO: crear vía src/services
-      const newUser = { id: nextId(users), status: 'Activo', ...data };
-      console.log('[Admin/Usuarios] Crear usuario:', { ...newUser, password });
-      setUsers((prev) => [newUser, ...prev]);
+      await createUser(values);
       setPage(1);
       setToast('Usuario creado');
     }
     setDialog(null);
+    await load();
   };
 
-  const deleteUser = () => {
-    // TODO: eliminar vía src/services
-    console.log('[Admin/Usuarios] Eliminar usuario:', deleting);
-    setUsers((prev) => prev.filter((u) => u.id !== deleting.id));
-    setDeleting(null);
-    setToast('Usuario eliminado');
+  const deleteUser = async () => {
+    try {
+      await removeUser(deleting.id);
+      setToast('Usuario eliminado');
+      setDeleting(null);
+      await load();
+    } catch (err) {
+      setDeleteError(err.message);
+      setDeleting(null);
+    }
   };
 
   const exportCsv = () => downloadCsv('usuarios-todomart.csv', users, CSV_COLUMNS);
+  const changeFilter = (setter) => (e) => { setter(e.target.value); setPage(1); };
 
   return (
-    <AdminLayout headerProps={{ user: currentUser }} crumbs={CRUMBS} admin={mockAdmin}>
+    <AdminLayout crumbs={CRUMBS} admin={mockAdmin}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2, mb: 4 }}>
         <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 700, color: colors.ink }}>
           Gestión de Usuarios
@@ -107,10 +109,39 @@ export default function AdminUsersPage() {
 
       <UserStats stats={stats} />
 
+      {loadError && <Alert severity="error" sx={{ mt: 3 }}>{loadError}</Alert>}
+      {deleteError && <Alert severity="error" onClose={() => setDeleteError('')} sx={{ mt: 3 }}>{deleteError}</Alert>}
+
+      <Box sx={{ mt: 3, display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
+        <Box sx={{ flex: '1 1 280px' }}>
+          <TextInput
+            value={search}
+            onChange={changeFilter(setSearch)}
+            placeholder="Buscar por nombre, RUT o correo"
+            inputProps={{ 'aria-label': 'Buscar usuario' }}
+            InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 20, color: '#9CA3AF' }} /></InputAdornment> }}
+            sx={filterSx}
+          />
+        </Box>
+        <Box sx={{ width: { xs: '100%', sm: 200 } }}>
+          <TextInput select value={type} onChange={changeFilter(setType)} inputProps={{ 'aria-label': 'Tipo de cuenta' }} SelectProps={{ displayEmpty: true }} sx={filterSx}>
+            <MenuItem value="">Todos los tipos</MenuItem>
+            {USER_TYPES.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
+          </TextInput>
+        </Box>
+        <Box sx={{ width: { xs: '100%', sm: 180 } }}>
+          <TextInput select value={status} onChange={changeFilter(setStatus)} inputProps={{ 'aria-label': 'Estado' }} SelectProps={{ displayEmpty: true }} sx={filterSx}>
+            <MenuItem value="">Todos los estados</MenuItem>
+            <MenuItem value="Activo">Activo</MenuItem>
+            <MenuItem value="Suspendido">Suspendido</MenuItem>
+          </TextInput>
+        </Box>
+      </Box>
+
       <UsersTable
-        users={visible}
-        total={users.length}
-        page={currentPage}
+        users={users}
+        total={total}
+        page={page}
         pageSize={PAGE_SIZE}
         onPageChange={setPage}
         onEdit={(user) => setDialog({ user })}
@@ -123,7 +154,7 @@ export default function AdminUsersPage() {
       {deleting && (
         <ConfirmDialog
           title="Eliminar usuario"
-          message={`¿Seguro que quieres eliminar a ${deleting.firstName} ${deleting.lastName}? Esta acción no se puede deshacer.`}
+          message={`¿Seguro que quieres eliminar a ${deleting.firstName} ${deleting.lastName}? Solo se pueden eliminar cuentas sin pedidos ni publicaciones; si tiene, suspéndela. Esta acción no se puede deshacer.`}
           confirmLabel="Eliminar"
           onConfirm={deleteUser}
           onClose={() => setDeleting(null)}

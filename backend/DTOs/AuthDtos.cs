@@ -50,6 +50,24 @@ public class RegistroRequest
     /// <summary>Primera dirección de despacho (obligatoria para clientes y emprendedores).</summary>
     [Required(ErrorMessage = "Agrega una dirección de despacho")]
     public DireccionGuardarDto? Direccion { get; set; }
+
+    /// <summary>Datos de la empresa (solo emprendedores, opcional).</summary>
+    public EmpresaRegistroDto? Empresa { get; set; }
+}
+
+public class EmpresaRegistroDto
+{
+    [Required(ErrorMessage = "Ingresa el RUT de la empresa"), Rut]
+    public string Rut { get; set; } = "";
+
+    [Required(ErrorMessage = "Ingresa el nombre de la empresa"), MaxLength(32, ErrorMessage = "El nombre de la empresa admite hasta 32 caracteres")]
+    public string Nombre { get; set; } = "";
+
+    [MaxLength(100, ErrorMessage = "El giro admite hasta 100 caracteres")]
+    public string? Giro { get; set; }
+
+    [MaxLength(64, ErrorMessage = "La página web admite hasta 64 caracteres")]
+    public string? PaginaWeb { get; set; }
 }
 
 public class UsuarioSesionDto

@@ -10,8 +10,6 @@ import { useReviews } from '../contexts/ReviewsContext';
 import { getOrderStatus } from '../utils/orders';
 import { formatLongDate } from '../utils/dates';
 import { formatPrice, streetLine } from '../utils/format';
-import { currentUser } from '../utils/mockCatalog';
-import { mockProfile } from '../utils/mockProfile';
 import { colors } from '../utils/theme';
 
 const card = { p: { xs: 2.5, sm: 3 }, border: '1px solid #E5E7EB', borderRadius: 3, bgcolor: '#fff' };
@@ -36,12 +34,13 @@ const linkSx = { p: 0, minWidth: 0, fontFamily: 'inherit', fontSize: 15, fontWei
 /** Detalle de un pedido: seguimiento, datos de entrega, productos y totales. */
 export default function OrderDetailPage() {
   const { orderId } = useParams();
-  const { getOrder } = useCheckout();
+  const { getOrder, ordersLoading } = useCheckout();
   const { publishReview, hasReview } = useReviews();
   const [toast, setToast] = useState('');
   const [toastSeverity, setToastSeverity] = useState('info');
   const [reviewing, setReviewing] = useState(null); // producto del pedido abierto en el modal de reseña
   const order = getOrder(orderId);
+  if (!order && ordersLoading) return <AccountLayout maxWidth={1600}><Typography sx={{ color: colors.muted }}>Cargando pedido…</Typography></AccountLayout>;
   if (!order) return <Navigate to="/pedidos" replace />;
 
   const status = getOrderStatus(order);
@@ -49,16 +48,17 @@ export default function OrderDetailPage() {
   const delivered = status === 'Entregado';
   const cancelled = status === 'Cancelado';
 
-  const reviewId = (item) => `${order.id}:${item.productId}`;
+  const reviewId = (item) => String(item.itemId); // la reseña es del ITEM comprado
   const rate = (item) => {
     console.log('[Pedidos] Calificar:', { orderId: order.id, productId: item.productId, kind: item.kind });
-    setReviewing({ id: reviewId(item), kind: item.kind, name: item.name, seller: seller.name, image: item.image, purchasedAt: order.createdAt });
+    setReviewing({ id: reviewId(item), itemId: item.itemId, kind: item.kind, name: item.name, seller: seller.name, image: item.image, purchasedAt: order.createdAt });
   };
   const submitReview = ({ rating, comment }) => {
     console.log('[Reseñas] Publicar reseña:', { id: reviewing.id, producto: reviewing.name, rating, comment });
-    publishReview(reviewing, { rating, comment });
+    publishReview(reviewing, { rating, comment })
+      .then(() => notify('¡Gracias! Tu reseña fue publicada.', 'success'))
+      .catch((err) => notify(err.message, 'error'));
     setReviewing(null);
-    notify('¡Gracias! Tu reseña fue publicada.', 'success');
   };
   const notify = (message, severity = 'info') => { setToastSeverity(severity); setToast(message); };
   const help = (action) => {
@@ -67,10 +67,10 @@ export default function OrderDetailPage() {
   };
 
   const addressText = address && [streetLine(address), address.sector, address.commune, address.province].filter(Boolean).join(', ');
-  const paymentText = payment.method === 'tarjeta' ? `Con Tarjeta ****${payment.last4}` : `Con transferencia bancaria${payment.code ? ` (${payment.code})` : ''}`;
+  const paymentText = payment.method === 'tarjeta' ? `Con ${payment.brand ?? 'Tarjeta'} ****${payment.last4}` : `Con transferencia bancaria${payment.code ? ` (${payment.code})` : ''}`;
 
   return (
-    <AccountLayout maxWidth={1600} headerProps={{ user: { ...currentUser, name: mockProfile.fullName } }}>
+    <AccountLayout maxWidth={1600}>
       <Button component={RouterLink} to="/pedidos" sx={{ ...linkSx, textDecoration: 'none', fontSize: 14, '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' } }}>
         ← Volver a mis pedidos
       </Button>
@@ -153,7 +153,7 @@ export default function OrderDetailPage() {
           <Total label="Subtotal productos" value={formatPrice(totals.subtotal)} strong />
           {shipping && <Total label="Costo de envío" value={totals.shipping === 0 ? 'Gratis' : formatPrice(totals.shipping)} strong />}
           <Total label="Neto" value={formatPrice(totals.neto)} />
-          <Total label="IVA (19%)" value={formatPrice(totals.iva)} />
+          <Total label="IVA incluido (19%)" value={formatPrice(totals.iva)} />
         </Box>
         <Box sx={{ mt: 2.5, pt: 2.5, borderTop: '1px solid #EEE', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
           <Box>

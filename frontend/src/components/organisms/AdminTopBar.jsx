@@ -3,9 +3,13 @@ import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
 import AppLink from '../atoms/AppLink';
 import { colors } from '../../utils/theme';
+import { useSession } from '../../hooks/useSession';
 
 /** crumbs: [{ label, href? }] — el último es la página actual. */
 export default function AdminTopBar({ crumbs, admin }) {
+  const session = useSession();
+  const name = session ? `${session.user.nombre} ${session.user.apellido}` : admin.name;
+  const role = session ? 'Administrador' : admin.role;
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 77, px: { xs: 2, md: 5 }, bgcolor: '#fff', borderBottom: '1px solid #E5E7EB' }}>
       <Breadcrumbs separator={<NavigateNextIcon sx={{ fontSize: 16 }} />} aria-label="Ruta de navegación" sx={{ fontSize: 15, '& .MuiBreadcrumbs-separator': { color: '#9CA3AF' } }}>
@@ -23,8 +27,8 @@ export default function AdminTopBar({ crumbs, admin }) {
           <PersonOutlinedIcon fontSize="small" />
         </Avatar>
         <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-          <Typography sx={{ fontSize: 14, fontWeight: 600, color: colors.ink, lineHeight: 1.3 }}>{admin.name}</Typography>
-          <Typography sx={{ fontSize: 12, color: colors.muted }}>{admin.role}</Typography>
+          <Typography sx={{ fontSize: 14, fontWeight: 600, color: colors.ink, lineHeight: 1.3 }}>{name}</Typography>
+          <Typography sx={{ fontSize: 12, color: colors.muted }}>{role}</Typography>
         </Box>
       </Box>
     </Box>
