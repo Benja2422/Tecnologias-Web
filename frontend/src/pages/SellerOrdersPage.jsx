@@ -62,11 +62,12 @@ export default function SellerOrdersPage() {
       .then(() => setToast(markShipped ? `Pedido #${order.id}: Enviado por ${shipping.carrier ?? 'retiro en tienda'}${shipping.tracking ? ` (N° ${shipping.tracking})` : ''}.` : `Despacho del pedido #${order.id} guardado (${shipping.cost === 0 ? 'gratis' : formatPrice(shipping.cost)}).`))
       .catch((err) => setFailure(err.message));
   };
+  // PUT /api/emprendedor/tarifas (TARIFA_ENVIO)
   const saveRates = (rates) => {
-    console.log('[Emprendedor] Guardar tarifas de despacho:', rates);
-    setShippingRates(rates);
     setRatesOpen(false);
-    setToast('Tarifas de despacho actualizadas.');
+    Promise.resolve(setShippingRates(rates))
+      .then(() => setToast('Tarifas de despacho actualizadas.'))
+      .catch((err) => setFailure(err.message));
   };
 
   const columns = [

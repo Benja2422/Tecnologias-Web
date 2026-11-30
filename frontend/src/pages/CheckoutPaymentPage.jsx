@@ -44,7 +44,7 @@ export default function CheckoutPaymentPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const quotationId = params.get('cotizacion');
-  const { getQuotation } = useQuotations();
+  const { getQuotation, loading: quotesLoading } = useQuotations();
   const quotation = quotationId ? getQuotation(quotationId) : null;
   const sellerId = quotation ? quotation.seller.id : params.get('vendedor');
   const { items } = useCart();
@@ -60,6 +60,7 @@ export default function CheckoutPaymentPage() {
   const payable = !quotationId || (quotation && quotation.status === 'Aceptada' && !quotation.orderId);
   const lines = quotationId ? (payable && quotation ? quotationToLines(quotation) : []) : items.filter((l) => l.seller.id === sellerId);
   if (placed.current) return null;
+  if (quotationId && !quotation && quotesLoading) return null;
   if (quotationId && !payable) return <Navigate to={quotation ? `/cotizaciones/${quotation.id}` : '/cotizaciones'} replace />;
   if (!sellerId || lines.length === 0) return <Navigate to="/carrito" replace />;
   const address = addresses.find((a) => a.id === draft?.addressId);

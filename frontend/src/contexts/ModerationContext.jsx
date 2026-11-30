@@ -1,56 +1,80 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useAdmin } from './AdminContext';
+import { deleteContent, setHidden } from '../services/adminService';
+import { sendMessage } from '../services/messageService';
 
-const STORAGE_KEY = 'todomart.moderation';
-const EMPTY = { hidden: {}, deleted: [], reminders: {} };
+// Claves del contenido moderable: "q:<id>" pregunta pública, "m:<id>" mensaje privado, "r:<id>" reseña
+const TYPE = { q: 'pregunta', m: 'mensaje', r: 'resena' };
+const LIST = { q: 'preguntas', m: 'mensajes', r: 'resenas' };
+const FLAG = { q: 'oculta', m: 'oculto', r: 'oculta' };
+const split = (key) => { const i = key.indexOf(':'); return [key.slice(0, i), key.slice(i + 1)]; };
 
-// Sin proveedor, nada está moderado (así los componentes no fallan en pruebas aisladas)
-const ModerationContext = createContext({
-  hidden: {}, reminders: {}, isHidden: () => false, isDeleted: () => false, isVisible: () => true,
-  hide: () => {}, restore: () => {}, remove: () => {}, remind: () => {},
-});
-
-const load = () => {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
-    if (saved && typeof saved.hidden === 'object' && Array.isArray(saved.deleted)) return { ...EMPTY, ...saved };
-  } catch { /* sin almacenamiento o datos dañados */ }
-  return EMPTY;
-};
+// Recordatorios enviados en esta sesión del navegador (el recordatorio en sí es un MENSAJE al vendedor)
+const REMINDERS_KEY = 'todomart.reminders';
+const loadReminders = () => { try { return JSON.parse(window.sessionStorage.getItem(REMINDERS_KEY)) ?? {}; } catch { return {}; } };
 
 /**
- * Decisiones de moderación del administrador sobre contenido de los usuarios. Claves: "q:<id>" pregunta pública,
- * "m:<id>" mensaje privado, "r:<id>" reseña.
- * - hidden: { clave: { reason, note, at } } → el contenido deja de mostrarse (se puede restaurar).
- * - deleted: [clave] → eliminado de forma permanente.
- * - reminders: { clave: fecha } → recordatorio enviado al vendedor para que responda.
+ * Moderación del administrador sobre la base: ocultar (PREGUNTA.Oculta, MENSAJE.Oculto, CALIFICACION_*.Oculta con su
+ * motivo), volver a mostrar y eliminar. El recordatorio "responde a tu cliente" se envía como mensaje al vendedor.
+ * - hidden: { clave: { reason, note, at } } → contenido oculto (no se muestra a los usuarios).
  */
-export function ModerationProvider({ children }) {
-  const [state, setState] = useState(load);
+export function useModeration() {
+  const { data, setData, act } = useAdmin();
+  const [reminders, setReminders] = useState(loadReminders);
+  const mod = data.moderation;
 
-  useEffect(() => {
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* ignorar */ }
-  }, [state]);
+  const hidden = useMemo(() => {
+    const map = {};
+    if (!mod) return map;
+    mod.preguntas.forEach((q) => { if (q.oculta) map[`q:${q.id}`] = { reason: q.motivo ?? 'Moderación', note: '', at: null }; });
+    mod.mensajes.forEach((m) => { if (m.oculto) map[`m:${m.id}`] = { reason: m.motivo ?? 'Moderación', note: '', at: null }; });
+    mod.resenas.forEach((r) => { if (r.oculta) map[`r:${r.id}`] = { reason: r.motivo ?? 'Moderación', note: '', at: null }; });
+    return map;
+  }, [mod]);
 
-  const hide = useCallback((key, reason, note = '') => setState((s) => ({ ...s, hidden: { ...s.hidden, [key]: { reason, note: note.trim(), at: new Date().toISOString() } } })), []);
-  const restore = useCallback((key) => setState((s) => { const hidden = { ...s.hidden }; delete hidden[key]; return { ...s, hidden }; }), []);
-  const remove = useCallback((key) => setState((s) => {
-    const hidden = { ...s.hidden }; delete hidden[key];
-    return { ...s, hidden, deleted: s.deleted.includes(key) ? s.deleted : [...s.deleted, key] };
-  }), []);
-  const remind = useCallback((key) => setState((s) => ({ ...s, reminders: { ...s.reminders, [key]: new Date().toISOString() } })), []);
+  const patchItem = useCallback((key, patch) => {
+    const [t, id] = split(key);
+    setData('moderation', (m) => (m ? { ...m, [LIST[t]]: m[LIST[t]].map((x) => (String(x.id) === id ? { ...x, ...patch } : x)) } : m));
+  }, [setData]);
 
-  const value = useMemo(() => {
-    const deleted = new Set(state.deleted);
-    const isHidden = (key) => Boolean(state.hidden[key]);
-    const isDeleted = (key) => deleted.has(key);
-    return {
-      hidden: state.hidden, reminders: state.reminders, isHidden, isDeleted,
-      isVisible: (key) => !isHidden(key) && !isDeleted(key),
-      hide, restore, remove, remind,
-    };
-  }, [state, hide, restore, remove, remind]);
+  const hide = useCallback((key, reason, note = '') => {
+    const [t, id] = split(key);
+    const motivo = [reason, note.trim()].filter(Boolean).join(': ').slice(0, 128);
+    patchItem(key, { [FLAG[t]]: true, motivo });
+    return act(() => setHidden(TYPE[t], id, true, motivo), 'moderation');
+  }, [patchItem, act]);
 
-  return <ModerationContext.Provider value={value}>{children}</ModerationContext.Provider>;
+  const restore = useCallback((key) => {
+    const [t, id] = split(key);
+    patchItem(key, { [FLAG[t]]: false, motivo: null });
+    return act(() => setHidden(TYPE[t], id, false), 'moderation');
+  }, [patchItem, act]);
+
+  const remove = useCallback((key) => {
+    const [t, id] = split(key);
+    setData('moderation', (m) => (m ? { ...m, [LIST[t]]: m[LIST[t]].filter((x) => String(x.id) !== id) } : m));
+    return act(() => deleteContent(TYPE[t], id), 'moderation');
+  }, [setData, act]);
+
+  /** Envía al vendedor un mensaje recordándole responder (pregunta "q:<id>" o conversación "c:<cliente>|<vendedor>"). */
+  const remind = useCallback((key) => {
+    const [t, id] = split(key);
+    let to = null; let text = '';
+    if (t === 'q') {
+      const q = mod?.preguntas.find((x) => String(x.id) === id);
+      to = q?.vendedorRut; text = `Recordatorio de TodoMart: tienes una pregunta sin responder en "${q?.producto}". Respóndela desde tu panel.`;
+    } else if (t === 'c') {
+      to = id.split('|')[1]; text = 'Recordatorio de TodoMart: un cliente espera tu respuesta en Mensajes.';
+    }
+    if (!to) return null;
+    const next = { ...reminders, [key]: new Date().toISOString() };
+    setReminders(next);
+    try { window.sessionStorage.setItem(REMINDERS_KEY, JSON.stringify(next)); } catch { /* ignorar */ }
+    return act(() => sendMessage(to, text));
+  }, [mod, reminders, act]);
+
+  return useMemo(() => {
+    const isHidden = (key) => Boolean(hidden[key]);
+    return { hidden, reminders, isHidden, isDeleted: () => false, isVisible: (key) => !isHidden(key), hide, restore, remove, remind };
+  }, [hidden, reminders, hide, restore, remove, remind]);
 }
-
-export const useModeration = () => useContext(ModerationContext);

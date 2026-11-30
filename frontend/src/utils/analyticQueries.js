@@ -384,7 +384,7 @@ export const QUERIES = [
   {
     id: 'V1', group: 4, title: 'Factura fiscal del cliente',
     statement: 'Vista que consolida la factura del cliente: valor neto, IVA, descuentos y recargo por envío.',
-    params: [TEXT('Cliente', 'Juan Pérez'), OP, FROM(180), TO],
+    params: [TEXT('Cliente', '', 'Ej. Muñoz'), OP, FROM(180), TO],
     run: (d, p) => {
       const rows = valid(d.orders).filter((o) => inRange(o.createdAt, p) && matchText(o.buyer, p.text, p.op)).map((o) => {
         const neto = netoDe(o.total);

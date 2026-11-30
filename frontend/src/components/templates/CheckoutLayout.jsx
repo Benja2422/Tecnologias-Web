@@ -4,8 +4,6 @@ import AccountLayout from './AccountLayout';
 import PageContainer from '../atoms/PageContainer';
 import CheckoutStepper from '../molecules/CheckoutStepper';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import { currentUser } from '../../utils/mockCatalog';
-import { mockProfile } from '../../utils/mockProfile';
 import { colors } from '../../utils/theme';
 
 /**
@@ -17,7 +15,7 @@ import { colors } from '../../utils/theme';
 export default function CheckoutLayout({ step, finished = false, title, aside, children, maxWidth, quotation = null, notice = null }) {
   if (quotation) {
     return (
-      <AccountLayout compact maxWidth={1600} showFooter headerProps={{ user: { ...currentUser, name: mockProfile.fullName } }}>
+      <AccountLayout compact maxWidth={1600} showFooter>
         <CheckoutStepper current={step} finished={finished} />
         <Box role="note" sx={{ mt: 3, px: 2.5, py: 1.75, display: 'flex', alignItems: 'center', gap: 1.5, bgcolor: '#F7F7F8', borderRadius: '6px', color: colors.muted, fontSize: 14 }}>
           <InfoOutlinedIcon aria-hidden sx={{ fontSize: 20 }} />
@@ -33,7 +31,7 @@ export default function CheckoutLayout({ step, finished = false, title, aside, c
   }
 
   return (
-    <MainLayout headerProps={{ user: currentUser }}>
+    <MainLayout>
       <PageContainer sx={{ pt: { xs: 4, md: 5 }, pb: { xs: 6, md: 10 } }}>
         {title && (
           <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 600, color: colors.text, textAlign: 'left' }}>

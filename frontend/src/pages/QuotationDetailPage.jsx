@@ -15,8 +15,6 @@ import { useQuotations } from '../contexts/QuotationsContext';
 import { useMessages } from '../contexts/MessagesContext';
 import { QUOTE_VALID_DAYS, daysLeft, effectiveStatus, formatDM, formatDMY, lastAdjustment, quoteLines, quoteTotals, validUntil, deleteOn } from '../utils/quotations';
 import { formatPrice } from '../utils/format';
-import { currentUser } from '../utils/mockCatalog';
-import { mockProfile } from '../utils/mockProfile';
 import { colors } from '../utils/theme';
 
 const card = { p: { xs: 2.5, sm: 3 }, border: '1px solid #E5E7EB', borderRadius: 3, bgcolor: '#fff' };
@@ -75,13 +73,13 @@ function StatusNotice({ quotation, status, now }) {
 export default function QuotationDetailPage() {
   const { quotationId } = useParams();
   const navigate = useNavigate();
-  const { getQuotation, acceptQuotation, rejectQuotation, requestQuotation } = useQuotations();
+  const { getQuotation, acceptQuotation, rejectQuotation, requestQuotation, loading } = useQuotations();
   const { startConversation } = useMessages();
   const [dialog, setDialog] = useState(null); // 'aceptar' | 'rechazar' | 'repetir'
   const [toast, setToast] = useState({ message: '', severity: 'success' });
 
   const quotation = getQuotation(quotationId);
-  if (!quotation) return <Navigate to="/cotizaciones" replace />;
+  if (!quotation) return loading ? null : <Navigate to="/cotizaciones" replace />;
 
   const now = new Date();
   const status = effectiveStatus(quotation, now);
@@ -92,20 +90,27 @@ export default function QuotationDetailPage() {
   const updatedAt = expired ? lastAdjustment(quotation, now) : quotation.updatedAt;
   const notify = (message, severity = 'success') => setToast({ message, severity });
 
-  const confirmDecision = () => {
+  // PUT /api/cotizaciones/{id}/decision (F_DECIDIR_COTIZACION)
+  const confirmDecision = async () => {
     const accept = dialog === 'aceptar';
-    console.log(`[Cotizaciones] ${accept ? 'Aceptar' : 'Rechazar'} cotización:`, { quotationId: quotation.id, total: totals.total });
-    const ok = accept ? acceptQuotation(quotation.id) : rejectQuotation(quotation.id);
     setDialog(null);
-    if (ok) notify(accept ? 'Cotización aceptada. Ya puedes continuar al pago.' : 'Cotización rechazada.');
-    else notify('Esta cotización ya no se puede modificar.', 'error');
+    try {
+      const ok = accept ? await acceptQuotation(quotation.id) : await rejectQuotation(quotation.id);
+      if (ok) notify(accept ? 'Cotización aceptada. Ya puedes continuar al pago.' : 'Cotización rechazada.');
+      else notify('Esta cotización ya no se puede modificar.', 'error');
+    } catch (err) {
+      notify(err.message, 'error');
+    }
   };
 
-  const requestAgain = ({ items, message }) => {
-    const created = requestQuotation({ seller: quotation.seller, items, message });
-    console.log('[Cotizaciones] Solicitar nuevamente:', { desde: quotation.id, nueva: created?.id, items: items.length });
+  const requestAgain = async ({ items, message }) => {
     setDialog(null);
-    if (created) navigate(`/cotizaciones/${created.id}`);
+    try {
+      const created = await requestQuotation({ seller: quotation.seller, items, message });
+      if (created) navigate(`/cotizaciones/${created.id}`);
+    } catch (err) {
+      notify(err.message, 'error');
+    }
   };
 
   const writeToSeller = () => {
@@ -120,7 +125,7 @@ export default function QuotationDetailPage() {
   };
 
   return (
-    <AccountLayout compact maxWidth={1600} showFooter headerProps={{ user: { ...currentUser, name: mockProfile.fullName } }}>
+    <AccountLayout compact maxWidth={1600} showFooter>
       <Breadcrumb items={[{ label: 'Mis cotizaciones', href: '/cotizaciones' }, { label: quotation.id }]} />
 
       <Box sx={{ mt: 3, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
@@ -163,7 +168,7 @@ export default function QuotationDetailPage() {
             </Box>
           </Box>
 
-          {quotation.message && <MessageCard title="Tu mensaje" author={mockProfile.fullName} at={quotation.createdAt} text={quotation.message} />}
+          {quotation.message && <MessageCard title="Tu mensaje" author={quotation.buyer.name} at={quotation.createdAt} text={quotation.message} />}
           {quotation.reply && <MessageCard title="Respuesta del vendedor" author={quotation.seller.name} at={quotation.reply.at} text={quotation.reply.text} />}
         </Box>
 

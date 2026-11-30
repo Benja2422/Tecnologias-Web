@@ -8,8 +8,8 @@ import { useSession } from '../../hooks/useSession';
 /** crumbs: [{ label, href? }] — el último es la página actual. */
 export default function AdminTopBar({ crumbs, admin }) {
   const session = useSession();
-  const name = session ? `${session.user.nombre} ${session.user.apellido}` : admin.name;
-  const role = session ? 'Administrador' : admin.role;
+  const name = session ? `${session.user.nombre} ${session.user.apellido}` : admin?.name ?? 'Administrador';
+  const role = session ? 'Administrador' : admin?.role ?? '';
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 77, px: { xs: 2, md: 5 }, bgcolor: '#fff', borderBottom: '1px solid #E5E7EB' }}>
       <Breadcrumbs separator={<NavigateNextIcon sx={{ fontSize: 16 }} />} aria-label="Ruta de navegación" sx={{ fontSize: 15, '& .MuiBreadcrumbs-separator': { color: '#9CA3AF' } }}>

@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
-import { getCategoryTrees, setCategoryTrees, subscribeCategories } from '../utils/mockCategories';
+import { getCategoryTrees, setCategoryTrees, subscribeCategories } from '../utils/categoryStore';
 import { fetchCategoryTrees } from '../services/categoryService';
 
 /**
  * Árbol de categorías vigente ({ productos, servicios }). Se vuelve a renderizar cuando cambia.
- * No necesita proveedor: el estado vive en utils/mockCategories y se carga desde la API (GET /api/categorias).
+ * No necesita proveedor: el estado vive en utils/categoryStore y se carga desde la API (GET /api/categorias).
  */
 export function useCategories() {
   const trees = useSyncExternalStore(subscribeCategories, getCategoryTrees, getCategoryTrees);

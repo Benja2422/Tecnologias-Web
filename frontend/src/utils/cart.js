@@ -7,7 +7,7 @@ export const netoDe = (total) => Math.floor((total * 100) / 119);
 /** IVA incluido en un monto bruto (ORDEN.IVA = Total - neto). */
 export const ivaIncluido = (total) => total - netoDe(total);
 
-export const DEFAULT_SELLER = { id: 'techstore', name: 'TechStore' };
+export const DEFAULT_SELLER = { id: '', name: 'Vendedor' };
 
 // `api`: valor de DESPACHO.Metodo_envio (null = retiro, sin despacho). El precio lo calcula la base (F_COSTO_ENVIO_ZONA).
 export const SHIPPING_METHODS = [

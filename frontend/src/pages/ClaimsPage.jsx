@@ -10,9 +10,10 @@ import ClaimsTable from '../components/organisms/ClaimsTable';
 import ReturnPolicyPanel from '../components/organisms/ReturnPolicyPanel';
 import PaginationBar from '../components/molecules/PaginationBar';
 import { CLAIM_STATUSES } from '../utils/claims';
-import { mockClaims } from '../utils/mockClaims';
-import { currentUser } from '../utils/mockCatalog';
-import { mockProfile } from '../utils/mockProfile';
+import ClaimFormDialog from '../components/organisms/ClaimFormDialog';
+import { useApi } from '../hooks/useApi';
+import { useCheckout } from '../contexts/CheckoutContext';
+import { createClaim, listMyClaims } from '../services/claimService';
 import { colors } from '../utils/theme';
 
 const PAGE_SIZE = 10;
@@ -29,7 +30,20 @@ export default function ClaimsPage() {
   const tab = params.get('tab') === 'politicas' ? 'politicas' : 'reclamos';
   const setTab = (id) => setParams(id === 'politicas' ? { tab: 'politicas' } : {});
   const [query, setQuery] = useState('');
-  const claims = mockClaims; // TODO: reemplazar por datos reales (src/services)
+  // GET /api/reclamos
+  const { data, loading, error, setData } = useApi(listMyClaims, ['reclamos']);
+  const claims = data ?? [];
+  const { orders } = useCheckout();
+  const newFor = params.get('nuevo'); // /devoluciones?nuevo=1851 abre el formulario con ese pedido
+  const [creating, setCreating] = useState(newFor !== null);
+  const closeForm = () => { setCreating(false); if (newFor !== null) setParams({}); };
+  // POST /api/reclamos (F_ABRIR_RECLAMO + F_AGREGAR_ITEM_RECLAMO)
+  const submitClaim = async (claim) => {
+    const created = await createClaim(claim);
+    setData((list) => [created, ...(list ?? [])]);
+    closeForm();
+    navigate(`/devoluciones/${created.id}`);
+  };
 
   const status = CLAIM_STATUSES.find((s) => slug(s) === params.get('estado')) ?? null;
   const q = query.trim().toLowerCase();
@@ -51,7 +65,7 @@ export default function ClaimsPage() {
   };
 
   return (
-    <AccountLayout maxWidth={1600} showFooter headerProps={{ user: { ...currentUser, name: mockProfile.fullName } }}>
+    <AccountLayout maxWidth={1600} showFooter>
       <TabBar tabs={TABS} value={tab} onChange={setTab} label="Devoluciones y reembolsos" />
 
       <Box role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} sx={{ mt: 4 }}>
@@ -68,7 +82,7 @@ export default function ClaimsPage() {
                 variant="contained"
                 disableElevation
                 endIcon={<AddIcon />}
-                onClick={() => console.log('[Reclamos] Iniciar nuevo reclamo')} // TODO: abrir formulario de nuevo reclamo
+                onClick={() => setCreating(true)}
                 sx={{ height: 42, px: 2.5, borderRadius: '8px', fontFamily: 'inherit', fontSize: 14 }}
               >
                 Iniciar Nuevo Reclamo
@@ -91,7 +105,11 @@ export default function ClaimsPage() {
             </Box>
 
             <Box sx={{ mt: 3 }}>
-              {filtered.length === 0 ? (
+              {loading || error ? (
+                <Box role="status" sx={{ py: 8, textAlign: 'center', border: '1px dashed #D9D9D9', borderRadius: 3 }}>
+                  <Typography sx={{ fontSize: 16, color: error ? '#B91C1C' : colors.muted }}>{error || 'Cargando reclamos…'}</Typography>
+                </Box>
+              ) : filtered.length === 0 ? (
                 <Box role="status" sx={{ py: 8, textAlign: 'center', border: '1px dashed #D9D9D9', borderRadius: 3 }}>
                   <Typography sx={{ fontSize: 16, color: colors.muted }}>
                     {status || q ? 'No hay reclamos que coincidan con tu búsqueda.' : 'Aún no has iniciado reclamos.'}
@@ -101,10 +119,7 @@ export default function ClaimsPage() {
                 <>
                   <ClaimsTable
                     claims={visible}
-                    onView={(c) => {
-                      console.log('[Reclamos] Ver detalle:', { claimId: c.id });
-                      navigate(`/devoluciones/${c.id}`);
-                    }}
+                    onView={(c) => navigate(`/devoluciones/${c.id}`)}
                   />
                   <PaginationBar
                     page={page}
@@ -121,6 +136,7 @@ export default function ClaimsPage() {
           </>
         )}
       </Box>
+      {creating && <ClaimFormDialog orders={orders} initialOrderId={newFor ?? ''} onSubmit={submitClaim} onClose={closeForm} />}
     </AccountLayout>
   );
 }

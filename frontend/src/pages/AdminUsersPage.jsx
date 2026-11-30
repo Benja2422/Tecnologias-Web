@@ -10,7 +10,6 @@ import PrimaryButton from '../components/atoms/PrimaryButton';
 import TextInput from '../components/atoms/TextInput';
 import { colors } from '../utils/theme';
 import { downloadCsv } from '../utils/csv';
-import { mockAdmin } from '../utils/mockUsers';
 import { USER_TYPES, createUser, deleteUser as removeUser, listUsers, updateUser, userStats } from '../services/userService';
 
 const PAGE_SIZE = 10;
@@ -93,7 +92,7 @@ export default function AdminUsersPage() {
   const changeFilter = (setter) => (e) => { setter(e.target.value); setPage(1); };
 
   return (
-    <AdminLayout crumbs={CRUMBS} admin={mockAdmin}>
+    <AdminLayout crumbs={CRUMBS}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2, mb: 4 }}>
         <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 700, color: colors.ink }}>
           Gestión de Usuarios

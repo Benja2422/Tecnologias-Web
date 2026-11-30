@@ -14,7 +14,7 @@ import { useCart } from '../contexts/CartContext';
 import { useWishlist } from '../contexts/WishlistContext';
 import { useQuotations } from '../contexts/QuotationsContext';
 import { DEFAULT_SELLER, toCartLine } from '../utils/cart';
-import { getCategoryPath } from '../utils/mockCategories';
+import { getCategoryPath } from '../utils/categoryStore';
 import { useApi } from '../hooks/useApi';
 import { useSession } from '../hooks/useSession';
 import { askQuestion as postQuestion, getProduct } from '../services/catalogService';
@@ -93,13 +93,18 @@ function ProductDetail({ product: base }) {
   // Cotiza solo este producto (con el color y la cantidad elegidos); los servicios no se cotizan
   const openQuote = () => {
     const line = toCartLine(shown, { quantity, variant, image: galleryImages[0]?.src });
-    setQuoting({ productId: line.productId, name: line.name, detail: line.detail, image: line.image, quantity: line.quantity, unitPrice: line.unitPrice, listPrice: line.listPrice, stock: line.maxQuantity });
+    setQuoting({ productId: line.productId, itemId: line.itemId, name: line.name, detail: line.detail, image: line.image, quantity: line.quantity, unitPrice: line.unitPrice, listPrice: line.listPrice, stock: line.maxQuantity });
   };
-  const sendQuote = ({ items, message }) => {
-    const created = requestQuotation({ seller: product.seller ?? DEFAULT_SELLER, items, message });
-    console.log('[Cotizaciones] Solicitar cotización:', { quotationId: created?.id, productId: product.id, items: items.map((l) => ({ productId: l.productId, quantity: l.quantity })), message });
-    setQuoting(null);
-    if (created) navigate(`/cotizaciones/${created.id}`);
+  // POST /api/cotizaciones
+  const sendQuote = async ({ items, message }) => {
+    try {
+      const created = await requestQuotation({ seller: product.seller, items, message });
+      setQuoting(null);
+      if (created) navigate(`/cotizaciones/${created.id}`);
+    } catch (err) {
+      setQuoting(null);
+      setToast(err.message);
+    }
   };
 
   const toggleWishlist = () => {

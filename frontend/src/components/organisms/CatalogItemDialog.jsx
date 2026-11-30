@@ -8,7 +8,7 @@ import TextInput from '../atoms/TextInput';
 import SelectInput from '../atoms/SelectInput';
 import PrimaryButton from '../atoms/PrimaryButton';
 import SecondaryButton from '../atoms/SecondaryButton';
-import { getCategoryType } from '../../utils/mockCategories';
+import { getCategoryType } from '../../utils/categoryStore';
 import { formatThousands } from '../../utils/format';
 import { parseAmount } from '../../utils/seller';
 import { colors } from '../../utils/theme';

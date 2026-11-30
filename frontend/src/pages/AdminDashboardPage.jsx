@@ -21,8 +21,6 @@ import {
 import { CHART, SERIES, compactMoney } from '../utils/chartTheme';
 import { CRITICAL_STOCK } from '../utils/seller';
 import { formatPrice } from '../utils/format';
-import { mockAdmin } from '../utils/mockUsers';
-import { currentUser } from '../utils/mockCatalog';
 import { colors } from '../utils/theme';
 
 const CRUMBS = [{ label: 'Panel de Administración', href: '/admin' }, { label: 'Dashboard' }];
@@ -113,7 +111,7 @@ export default function AdminDashboardPage() {
   ];
 
   return (
-    <AdminLayout headerProps={{ user: currentUser }} crumbs={CRUMBS} admin={mockAdmin}>
+    <AdminLayout crumbs={CRUMBS}>
       <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
         <Box>
           <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 700, color: colors.ink }}>Dashboard</Typography>

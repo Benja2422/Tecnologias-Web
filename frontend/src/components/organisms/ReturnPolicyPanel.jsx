@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import { colors } from '../../utils/theme';
 
-// Texto de ejemplo: reemplazar por las políticas reales de TodoMart.
+// Políticas de devolución de TodoMart (contenido fijo del sitio).
 const POLICIES = [
   { title: 'Plazo para reclamar', text: 'Puedes iniciar un reclamo dentro de los 10 días corridos posteriores a la entrega del producto o a la prestación del servicio.' },
   { title: 'Motivos aceptados', text: 'Producto dañado o defectuoso, producto distinto al publicado, producto incompleto, pedido no recibido o servicio no prestado como se acordó.' },

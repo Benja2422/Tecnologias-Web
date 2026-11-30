@@ -44,11 +44,16 @@ export default function SellerQuotationsPage() {
   const open = openId ? quotations.find((qt) => qt.id === openId) : null;
   const openPanel = (id) => setParams(id ? { responder: id } : {});
 
-  const send = ({ text, attachment }) => {
-    const ok = respondQuotation(open.id, { text, attachment });
-    console.log('[Emprendedor] Responder cotización:', { quotationId: open.id, ok, adjunto: attachment?.name ?? null, largo: text.length });
-    setToast(ok ? { message: `Cotización #${open.id} enviada a ${open.buyer.name}.`, severity: 'success' } : { message: 'Esta cotización ya no se puede responder.', severity: 'error' });
+  // PUT /api/emprendedor/cotizaciones/{id}/respuesta (F_RESPONDER_COTIZACION)
+  const send = async ({ text }) => {
+    const target = open;
     openPanel(null);
+    try {
+      const ok = await respondQuotation(target.id, { text });
+      setToast(ok ? { message: `Cotización #${target.id} enviada a ${target.buyer.name}.`, severity: 'success' } : { message: 'Esta cotización ya no se puede responder.', severity: 'error' });
+    } catch (err) {
+      setToast({ message: err.message, severity: 'error' });
+    }
   };
 
   const columns = [

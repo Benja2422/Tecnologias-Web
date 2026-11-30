@@ -5,7 +5,6 @@ import QuotationStatusBadge from '../components/atoms/QuotationStatusBadge';
 import { useQuotations } from '../contexts/QuotationsContext';
 import { QUOTE_VALID_DAYS, effectiveStatus, formatDMY, quoteLines, quoteTotals, validUntil } from '../utils/quotations';
 import { formatPrice } from '../utils/format';
-import { mockProfile } from '../utils/mockProfile';
 import { colors } from '../utils/theme';
 
 const COLUMNS = '40px minmax(0, 1fr) 80px 110px 110px';
@@ -30,9 +29,9 @@ const Total = ({ label, value }) => (
 /** Documento de cotización (hoja imprimible). "Imprimir" y "Descargar PDF" usan el diálogo de impresión del navegador. */
 export default function QuotationDocumentPage() {
   const { quotationId } = useParams();
-  const { getQuotation } = useQuotations();
+  const { getQuotation, loading } = useQuotations();
   const quotation = getQuotation(quotationId);
-  if (!quotation) return <Navigate to="/cotizaciones" replace />;
+  if (!quotation) return loading ? null : <Navigate to="/cotizaciones" replace />;
 
   const now = new Date();
   const status = effectiveStatus(quotation, now);
@@ -71,7 +70,7 @@ export default function QuotationDocumentPage() {
         </Box>
 
         <Box sx={{ mt: 4, display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-          <Party title="Cliente" name={mockProfile.fullName} idLabel="RUN" idValue={mockProfile.rut} />
+          <Party title="Cliente" name={quotation.buyer.name} idLabel="RUN" idValue={quotation.buyer.rut} />
           <Party title="Vendedor" name={quotation.seller.name} idLabel="RUT" idValue={quotation.seller.rut ?? '—'} />
         </Box>
 

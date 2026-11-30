@@ -53,3 +53,43 @@ public class EmpresaEditarDto
     [MaxLength(64)] public string? PaginaWeb { get; set; }
     [MaxLength(100)] public string? Giro { get; set; }
 }
+
+/// <summary>Oferta (OFERTA + ITEM_OFERTA) de una publicación: un porcentaje de descuento sobre todos sus ítems.</summary>
+public class OfertaDto
+{
+    public int Id { get; set; }
+    public int PublicacionId { get; set; }
+    public int Porcentaje { get; set; }
+    public DateTime Inicio { get; set; }
+    public DateTime Termino { get; set; }
+    /// <summary>Activa o Inactiva (terminada antes de tiempo).</summary>
+    public string Estado { get; set; } = "";
+}
+
+public class OfertaCrearDto
+{
+    public int PublicacionId { get; set; }
+    [Range(1, 99, ErrorMessage = "El descuento debe estar entre 1 % y 99 %")]
+    public int Porcentaje { get; set; }
+    public DateTime Inicio { get; set; }
+    public DateTime Termino { get; set; }
+}
+
+/// <summary>Tarifas de despacho (TARIFA_ENVIO) por región y por comuna.</summary>
+public class TarifasDto
+{
+    public List<TarifaZonaDto> Regiones { get; set; } = new();
+    public List<TarifaZonaDto> Comunas { get; set; } = new();
+    [Range(0, int.MaxValue)] public int GratisDesde { get; set; }
+    [Range(0, 1000)] public int KgIncluidos { get; set; } = 5;
+    [Range(0, int.MaxValue)] public int PorKgExtra { get; set; }
+}
+
+public class TarifaZonaDto
+{
+    public string Region { get; set; } = "";
+    public int? ComunaId { get; set; }
+    public string? Comuna { get; set; }
+    [Range(0, int.MaxValue)] public int Estandar { get; set; }
+    [Range(0, int.MaxValue)] public int Express { get; set; }
+}

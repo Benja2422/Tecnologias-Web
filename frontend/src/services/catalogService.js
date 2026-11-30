@@ -1,5 +1,5 @@
 import { api, query } from './api';
-import { getCategoryIdByDbId } from '../utils/mockCategories';
+import { getCategoryIdByDbId } from '../utils/categoryStore';
 
 // Las fotos de la base apuntan a archivos del servidor; si no son una URL pública, se muestra el placeholder.
 const imageUrl = (url) => (url && /^https?:\/\//.test(url) ? url : null);

@@ -6,8 +6,8 @@ import { useModeration } from '../contexts/ModerationContext';
 import { useAdminQuotations } from './useAdminQuotations';
 
 /**
- * Todos los datos que usan el dashboard y el módulo de consultas: pedidos, catálogo, preguntas, conversaciones,
- * reseñas visibles (sin las ocultas por moderación), cotizaciones y la lista de tiendas (sellers).
+ * Todos los datos que usan el dashboard y el módulo de consultas (desde la base): pedidos, catálogo, preguntas,
+ * conversaciones, reseñas visibles (sin las ocultas por moderación), cotizaciones y la lista de tiendas (sellers).
  */
 export function useAdminData() {
   const { rows: orders } = useAdminOrders();

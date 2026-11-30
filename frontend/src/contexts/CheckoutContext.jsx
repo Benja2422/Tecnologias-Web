@@ -22,7 +22,7 @@ const BUYERS = ['Cliente', 'Emprendedor'];
 export function CheckoutProvider({ children }) {
   const { items, removeSeller } = useCart();
   const { addresses } = useAddresses();
-  const { getQuotation, markPaid } = useQuotations();
+  const { getQuotation, reload: reloadQuotations } = useQuotations();
   const session = useSession();
   const buyer = session && BUYERS.includes(session.user.rol) ? session.user.rut : null;
   const [draft, setDraft] = useState(null); // { sellerId, quotationId, addressId, shippingId, quote }
@@ -70,14 +70,14 @@ export function CheckoutProvider({ children }) {
     if (lines.some((l) => !l.itemId)) throw new Error('Hay productos del carrito que ya no están disponibles. Quítalos y vuelve a agregarlos.');
 
     const method = needsShipping(lines) ? getShippingMethod(draft.shippingId, draft.quote) : null;
-    const order = await createOrder({ lines, addressId: draft.addressId, method, payment });
+    const order = await createOrder({ lines, addressId: draft.addressId, method, payment, quotationId: quotation?.apiId });
 
     setData((d) => ({ owner: buyer, list: [order, ...(d.owner === buyer ? d.list : [])], error: '' }));
-    if (quotation) markPaid(quotation.id, order.id);
+    if (quotation) reloadQuotations();
     else removeSeller(draft.sellerId);
     setDraft(null);
     return order;
-  }, [draft, items, buyer, removeSeller, getQuotation, markPaid]);
+  }, [draft, items, buyer, removeSeller, getQuotation, reloadQuotations]);
 
   const getOrder = useCallback((id) => orders.find((o) => o.id === String(id)) ?? null, [orders]);
 

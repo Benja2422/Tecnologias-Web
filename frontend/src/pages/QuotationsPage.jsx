@@ -8,8 +8,6 @@ import QuotationsTable from '../components/organisms/QuotationsTable';
 import PaginationBar from '../components/molecules/PaginationBar';
 import { useQuotations } from '../contexts/QuotationsContext';
 import { QUOTE_DELETE_DAYS, QUOTE_STATUSES, QUOTE_VALID_DAYS, effectiveStatus } from '../utils/quotations';
-import { currentUser } from '../utils/mockCatalog';
-import { mockProfile } from '../utils/mockProfile';
 import { colors } from '../utils/theme';
 
 const PAGE_SIZE = 10;
@@ -41,7 +39,7 @@ export default function QuotationsPage() {
   };
 
   return (
-    <AccountLayout compact maxWidth={1600} showFooter headerProps={{ user: { ...currentUser, name: mockProfile.fullName } }}>
+    <AccountLayout compact maxWidth={1600} showFooter>
       <Typography component="h1" sx={{ fontSize: { xs: 28, md: 36 }, fontWeight: 600, color: colors.text }}>Mis cotizaciones</Typography>
       <Typography sx={{ mt: 1.5, fontSize: 16, color: colors.muted }}>Revisa el estado y la vigencia de las cotizaciones que solicitaste.</Typography>
 

@@ -46,3 +46,27 @@ export const listReviews = () => api('/api/emprendedor/resenas').then((l) => l.m
 
 export const getCompany = () => api('/api/emprendedor/empresa');
 export const saveCompany = (body) => api('/api/emprendedor/empresa', { method: 'PUT', body });
+
+// ---------- Ofertas (OFERTA + ITEM_OFERTA: porcentaje sobre todos los ítems de la publicación) ----------
+const toOffer = (o) => ({ id: o.id, publicationId: o.publicacionId, percent: o.porcentaje, startsAt: new Date(o.inicio).toISOString(), endsAt: new Date(o.termino).toISOString(), endedAt: o.estado === 'Inactiva' ? new Date(o.termino).toISOString() : null });
+export const listOffers = () => api('/api/emprendedor/ofertas').then((l) => l.map(toOffer));
+const local = (iso) => { const d = new Date(iso); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`; };
+export const createOffer = ({ publicationId, percent, startsAt, endsAt }) =>
+  api('/api/emprendedor/ofertas', { method: 'POST', body: { publicacionId: publicationId, porcentaje: percent, inicio: local(startsAt), termino: local(endsAt) } }).then(toOffer);
+export const endOfferApi = (id) => api(`/api/emprendedor/ofertas/${id}/terminar`, { method: 'PUT' }).then(toOffer);
+
+// ---------- Tarifas de despacho (TARIFA_ENVIO) ----------
+const toRates = (t) => ({
+  regions: Object.fromEntries(t.regiones.map((z) => [z.region, { estandar: z.estandar, express: z.express }])),
+  communes: t.comunas.map((z) => ({ region: z.region, commune: z.comuna, communeId: z.comunaId, estandar: z.estandar, express: z.express })),
+  gratisDesde: t.gratisDesde, kgIncluidos: t.kgIncluidos, porKgExtra: t.porKgExtra,
+});
+export const getShippingRates = () => api('/api/emprendedor/tarifas').then(toRates);
+export const saveShippingRates = (rates) => api('/api/emprendedor/tarifas', {
+  method: 'PUT',
+  body: {
+    regiones: Object.entries(rates.regions).filter(([, z]) => z && (z.estandar || z.express)).map(([region, z]) => ({ region, estandar: Number(z.estandar) || 0, express: Number(z.express) || 0 })),
+    comunas: rates.communes.map((c) => ({ region: c.region, comunaId: c.communeId ?? null, comuna: c.commune, estandar: Number(c.estandar) || 0, express: Number(c.express) || 0 })),
+    gratisDesde: Number(rates.gratisDesde) || 0, kgIncluidos: Number(rates.kgIncluidos) || 0, porKgExtra: Number(rates.porKgExtra) || 0,
+  },
+}).then(toRates);

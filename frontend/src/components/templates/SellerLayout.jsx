@@ -1,12 +1,9 @@
-import { useSyncExternalStore } from 'react';
 import { Alert, Box } from '@mui/material';
 import Header from '../organisms/Header';
 import Footer from '../organisms/Footer';
 import SellerSidebar from '../organisms/SellerSidebar';
 import SellerTopBar from '../organisms/SellerTopBar';
-import { currentUser } from '../../utils/mockCatalog';
-import { mockProfile } from '../../utils/mockProfile';
-import { getCompaniesAdminState, subscribeCompaniesAdmin } from '../../utils/companiesAdmin';
+import { useSeller } from '../../contexts/SellerContext';
 
 const SELLER_BG = '#F8F8FA';
 
@@ -16,9 +13,9 @@ const SELLER_BG = '#F8F8FA';
  * plain: sin menú lateral ni barra (formularios de producto y servicio, con pie de página).
  */
 export default function SellerLayout({ crumbs, action, aside, plain = false, children }) {
-  const header = <Header user={{ ...currentUser, name: mockProfile.fullName }} />;
-  // La administración puede suspender la empresa del panel (ver /admin/empresas)
-  const suspended = useSyncExternalStore(subscribeCompaniesAdmin, getCompaniesAdminState, getCompaniesAdminState).suspended.panel;
+  const header = <Header />;
+  // La administración puede suspender la empresa (EMPRESA.Estado = 'Suspendida', ver /admin/empresas)
+  const { companySuspension: suspended } = useSeller();
   const banner = suspended && (
     <Alert severity="error" sx={{ mb: 3 }}>
       <b>Tu empresa está suspendida por la administración</b> ({suspended.reason}). Tus publicaciones no se muestran en la tienda. Escribe a soporte para reactivarla.

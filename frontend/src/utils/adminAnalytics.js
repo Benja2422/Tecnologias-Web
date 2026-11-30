@@ -21,9 +21,9 @@ export const within = (iso, from, to) => { const t = new Date(iso).getTime(); re
 export const ordersIn = (orders, from, to) => orders.filter((o) => !o.cancelled && within(o.createdAt, from, to));
 
 /** Días de tránsito de un pedido (salida → llegada), si tiene ambas fechas. */
-export const transitDays = (o) => (o.shippedAt && o.deliveredAt ? (new Date(o.deliveredAt) - new Date(o.shippedAt)) / DAY : null);
+export const transitDays = (o) => { const v = o.shippedAt && o.deliveredAt ? (new Date(o.deliveredAt) - new Date(o.shippedAt)) / DAY : null; return v != null && v >= 0 ? v : null; };
 /** Días desde la compra hasta la entrega. */
-export const leadDays = (o) => (o.deliveredAt ? (new Date(o.deliveredAt) - new Date(o.createdAt)) / DAY : null);
+export const leadDays = (o) => { const v = o.deliveredAt ? (new Date(o.deliveredAt) - new Date(o.createdAt)) / DAY : null; return v != null && v >= 0 ? v : null; };
 
 /** Indicadores principales de un conjunto de pedidos. */
 export function kpis(orders) {

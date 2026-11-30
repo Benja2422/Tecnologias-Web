@@ -47,17 +47,20 @@ export default function SellerOffersPage() {
   const view = paginate(filtered, page, PAGE_SIZE);
   const candidates = items.filter((it) => !it.draft && (!it.offer || offerStatus(it.offer, now) === 'Finalizada'));
 
+  // POST /api/emprendedor/ofertas (la base guarda el descuento como porcentaje y lo aplica con F_PRECIO_VIGENTE)
   const save = (itemId, offer) => {
-    console.log('[Emprendedor] Guardar oferta:', { itemId, ...offer });
-    saveOffer(itemId, offer);
-    setToast(dialog.item ? 'Oferta actualizada.' : 'Oferta creada.');
+    const editing = Boolean(dialog.item);
     setDialog(null);
+    Promise.resolve(saveOffer(itemId, offer))
+      .then(() => setToast(editing ? 'Oferta actualizada.' : 'Oferta creada.'))
+      .catch((err) => setToast(err.message));
   };
   const confirmEnd = () => {
-    console.log('[Emprendedor] Finalizar oferta:', { itemId: ending.id });
-    endOffer(ending.id);
-    setToast(`La oferta de "${ending.name}" terminó. Vuelve a su precio normal.`);
+    const target = ending;
     setEnding(null);
+    Promise.resolve(endOffer(target.id))
+      .then(() => setToast(`La oferta de "${target.name}" terminó. Vuelve a su precio normal.`))
+      .catch((err) => setToast(err.message));
   };
 
   const statusChip = (it) => {

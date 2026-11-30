@@ -16,8 +16,6 @@ import { QUERIES, QUERY_GROUPS, defaultParams, queryUrl, readQueryUrl } from '..
 import { csvCell } from '../utils/queryFormat';
 import { downloadCsv } from '../utils/csv';
 import { norm, paginate } from '../utils/seller';
-import { mockAdmin } from '../utils/mockUsers';
-import { currentUser } from '../utils/mockCatalog';
 import { colors } from '../utils/theme';
 
 const PAGE_SIZE = 15;
@@ -64,7 +62,7 @@ export default function AdminQueriesPage() {
   const visible = QUERIES.filter((q) => !term || norm(`${q.id} ${q.title} ${q.statement}`).includes(term));
 
   return (
-    <AdminLayout headerProps={{ user: currentUser }} crumbs={CRUMBS} admin={mockAdmin}>
+    <AdminLayout crumbs={CRUMBS}>
       <Box sx={{ mb: 3 }}>
         <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 700, color: colors.ink }}>Módulo de consultas</Typography>
         <Typography sx={{ mt: 0.5, fontSize: 14, color: colors.muted }}>Ejecuta los requerimientos analíticos del proyecto con parámetros dinámicos y exporta el resultado.</Typography>

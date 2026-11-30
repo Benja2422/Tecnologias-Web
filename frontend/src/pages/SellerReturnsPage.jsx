@@ -32,10 +32,11 @@ export default function SellerReturnsPage() {
   const filtered = sorted.filter((r) => (!status || r.status === status) && (!term || norm(`${r.id} ${r.buyer.name} ${r.product} ${r.orderId}`).includes(term)));
   const view = paginate(filtered, page, PAGE_SIZE);
 
-  const resolve = (r, decision, comment) => {
-    console.log('[Emprendedor] Resolver devolución:', { returnId: r.id, orderId: r.orderId, decision, largo: comment.length });
-    resolveReturn(r.id, decision, comment);
-    setToast(`Devolución #${r.id} ${decision === 'Aceptada' ? 'aprobada' : 'rechazada'}. Se notificó a ${r.buyer.name}.`);
+  // PUT /api/emprendedor/reclamos/{id}/items/{itemId} (F_RESOLVER_ITEM_RECLAMO; al aprobar, la base genera el reembolso)
+  const resolve = (r, decision) => {
+    Promise.resolve(resolveReturn(r.id, decision))
+      .then(() => setToast(`Devolución #${r.id} ${decision === 'Aceptada' ? 'aprobada' : 'rechazada'}.`))
+      .catch((err) => setToast(err.message));
   };
 
   return (

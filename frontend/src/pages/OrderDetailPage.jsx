@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link as RouterLink, Navigate, useParams } from 'react-router-dom';
+import { Link as RouterLink, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Box, Button, Snackbar, Typography } from '@mui/material';
 import AccountLayout from '../components/templates/AccountLayout';
 import OrderStatusBadge from '../components/atoms/OrderStatusBadge';
@@ -7,6 +7,7 @@ import OrderTimeline from '../components/molecules/OrderTimeline';
 import ReviewDialog from '../components/organisms/ReviewDialog';
 import { useCheckout } from '../contexts/CheckoutContext';
 import { useReviews } from '../contexts/ReviewsContext';
+import { useMessages } from '../contexts/MessagesContext';
 import { getOrderStatus } from '../utils/orders';
 import { formatLongDate } from '../utils/dates';
 import { formatPrice, streetLine } from '../utils/format';
@@ -34,8 +35,10 @@ const linkSx = { p: 0, minWidth: 0, fontFamily: 'inherit', fontSize: 15, fontWei
 /** Detalle de un pedido: seguimiento, datos de entrega, productos y totales. */
 export default function OrderDetailPage() {
   const { orderId } = useParams();
+  const navigate = useNavigate();
   const { getOrder, ordersLoading } = useCheckout();
   const { publishReview, hasReview } = useReviews();
+  const { startConversation } = useMessages();
   const [toast, setToast] = useState('');
   const [toastSeverity, setToastSeverity] = useState('info');
   const [reviewing, setReviewing] = useState(null); // producto del pedido abierto en el modal de reseña
@@ -61,10 +64,6 @@ export default function OrderDetailPage() {
     setReviewing(null);
   };
   const notify = (message, severity = 'info') => { setToastSeverity(severity); setToast(message); };
-  const help = (action) => {
-    console.log(`[Pedidos] ${action}:`, { orderId: order.id, sellerId: seller.id });
-    notify(`${action}: función disponible pronto`);
-  };
 
   const addressText = address && [streetLine(address), address.sector, address.commune, address.province].filter(Boolean).join(', ');
   const paymentText = payment.method === 'tarjeta' ? `Con ${payment.brand ?? 'Tarjeta'} ****${payment.last4}` : `Con transferencia bancaria${payment.code ? ` (${payment.code})` : ''}`;
@@ -117,7 +116,7 @@ export default function OrderDetailPage() {
         </Typography>
 
         <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-          {items.map((it, i) => (
+          {items.map((it) => (
             <Box component="li" key={`${it.productId}-${it.detail}`} sx={{ display: 'flex', alignItems: 'center', gap: 2.5, flexWrap: { xs: 'wrap', sm: 'nowrap' }, py: 2.5, borderBottom: '1px solid #EEE' }}>
               {it.image ? (
                 <Box component="img" src={it.image} alt="" sx={{ width: 60, height: 60, borderRadius: 1.5, objectFit: 'cover', border: '1px solid #E5E7EB', flexShrink: 0 }} />
@@ -167,8 +166,8 @@ export default function OrderDetailPage() {
       <Box component="section" aria-labelledby="ayuda" sx={{ mt: 5 }}>
         <Typography id="ayuda" component="h2" sx={h2}>¿Necesitas ayuda con este pedido?</Typography>
         <Box sx={{ mt: 2, display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-          <Button onClick={() => help('Realizar reclamo')} sx={linkSx}>Realizar reclamo</Button>
-          <Button onClick={() => help('Contactar vendedor')} sx={linkSx}>Contactar vendedor</Button>
+          <Button onClick={() => navigate(`/devoluciones?nuevo=${order.id}`)} sx={linkSx}>Realizar reclamo</Button>
+          <Button onClick={() => { startConversation({ id: seller.id, name: seller.name }); navigate(`/mensajes/${seller.id}`); }} sx={linkSx}>Contactar vendedor</Button>
         </Box>
       </Box>
 

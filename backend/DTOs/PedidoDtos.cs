@@ -30,8 +30,11 @@ public class PagoCrearDto
 
 public class PedidoCrearDto
 {
-    [Required, MinLength(1, ErrorMessage = "El pedido no tiene productos")]
+    /// <summary>Líneas del carrito. Se ignoran si se paga una cotización (se usan las de la cotización).</summary>
     public List<LineaPedidoDto> Items { get; set; } = new();
+
+    /// <summary>Cotización aceptada que se paga: se compra a los precios cotizados.</summary>
+    public int? CotizacionId { get; set; }
 
     /// <summary>Obligatoria si hay productos y el envío no es retiro.</summary>
     public int? DireccionId { get; set; }
@@ -58,7 +61,10 @@ public class LineaPedidoDetalleDto
     public string Tipo { get; set; } = "";
     public string Detalle { get; set; } = "";
     public int Cantidad { get; set; }
+    /// <summary>Precio unitario pagado (con el descuento de la línea, p. ej. el de una cotización).</summary>
     public int Precio { get; set; }
+    /// <summary>Precio vigente del ítem al comprar.</summary>
+    public int PrecioLista { get; set; }
 }
 
 public class PedidoDto

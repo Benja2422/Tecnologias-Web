@@ -1,9 +1,10 @@
 // Reglas y formatos del panel de emprendedor. Los precios incluyen IVA.
 import { regions } from './chileDivisions';
-import { getCategoryPath, getCategoryType } from './mockCategories';
+import { getCategoryPath, getCategoryType } from './categoryStore';
 
 /** Tienda con la que está trabajando el emprendedor (TODO: tomarla de la sesión en src/contexts). El nombre visible sale del perfil. */
-export const SELLER = { id: 'comercial-spa', name: 'Comercial SpA', plan: 'Socio Pro', initials: 'CS' };
+// Etiqueta bajo el nombre de la tienda en el panel
+export const SELLER = { name: 'Mi tienda', plan: 'Emprendedor' };
 
 /**
  * Perfil con el formato actual: la empresa tiene una lista de tiendas físicas (vacía si vende solo en línea).
@@ -26,7 +27,7 @@ export const AGE_RESTRICTIONS = [
 ];
 export const ageLabel = (age) => (age ? `+${age}` : 'Todo público');
 
-// Categorías: los ítems guardan el id de una categoría del árbol que administra la plataforma (utils/mockCategories).
+// Categorías: los ítems guardan el id de una categoría del árbol que administra la plataforma (utils/categoryStore).
 /** Categorías propias que usaba el panel antes de conectarse al árbol de la plataforma → categoría equivalente. */
 export const LEGACY_CATEGORY = {
   herramientas: 'otros', iluminacion: 'hogar', construccion: 'hogar', electricidad: 'electronica-y-television', embalaje: 'utiles-y-libreria',

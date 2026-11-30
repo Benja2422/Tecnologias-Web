@@ -21,8 +21,6 @@ import { OVERDUE_HOURS, useModerationFeed } from '../hooks/useModerationFeed';
 import { STATUS_TONE, elapsed } from '../utils/moderation';
 import { formatWhen, norm, paginate } from '../utils/seller';
 import { card } from '../utils/sellerStyles';
-import { mockAdmin } from '../utils/mockUsers';
-import { currentUser } from '../utils/mockCatalog';
 import { colors } from '../utils/theme';
 
 const PAGE_SIZE = 6;
@@ -117,7 +115,7 @@ export default function AdminModerationPage() {
   const noun = { preguntas: ['pregunta', 'preguntas'], mensajes: ['conversación', 'conversaciones'], resenas: ['reseña', 'reseñas'] }[tab];
 
   return (
-    <AdminLayout headerProps={{ user: currentUser }} crumbs={CRUMBS} admin={mockAdmin}>
+    <AdminLayout crumbs={CRUMBS}>
       <Box sx={{ mb: 3 }}>
         <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 700, color: colors.ink }}>Moderación</Typography>
         <Typography sx={{ mt: 0.5, fontSize: 14, color: colors.muted }}>Audita las preguntas públicas, la mensajería privada y las reseñas de toda la plataforma.</Typography>

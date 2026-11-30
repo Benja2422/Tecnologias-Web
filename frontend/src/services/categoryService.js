@@ -1,11 +1,11 @@
 import { api } from './api';
-import { productCategories, serviceCategories } from '../utils/mockCategories';
+import { productCategories, serviceCategories } from '../utils/categoryStore';
 
 const TYPE = { Producto: 'productos', Servicio: 'servicios' };
 const plain = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s*\(.*\)\s*$/, '').trim();
 
 // Cada categoría de la base toma el id del árbol original si coincide por nombre y posición (así siguen
-// funcionando las rutas /categorias/:id y el catálogo de ejemplo); si no, usa "cat-<id de la base>".
+// funcionando las rutas /categorias/:id con nombres legibles); si no, usa "cat-<id de la base>".
 function build(apiList, type, defaults) {
   const rows = apiList.filter((c) => TYPE[c.tipo] === type).sort((a, b) => a.id - b.id); // orden de creación (el del enunciado)
   const byParent = new Map();

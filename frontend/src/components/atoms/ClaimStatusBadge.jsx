@@ -8,6 +8,8 @@ const STYLES = {
   'Aprobado - Reembolso Emitido': { color: '#2E7D32', bg: '#E3F5EA' },
   'En revisión': { color: '#B45309', bg: '#FEF3C7' },
   'Esperando devolución': { color: '#1D4ED8', bg: '#DBEAFE' },
+  Aprobado: { color: '#2E7D32', bg: '#E3F5EA' },
+  Rechazado: { color: '#B91C1C', bg: '#FEE2E2' },
 };
 
 /** Estado de un reclamo o de uno de sus ítems, con punto de color. */

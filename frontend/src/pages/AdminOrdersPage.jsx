@@ -19,8 +19,6 @@ import { ADMIN_ORDER_STATUSES, ORDER_STATUS_TONE, PERIODS, inPeriod } from '../u
 import { downloadCsv } from '../utils/csv';
 import { formatPrice } from '../utils/format';
 import { formatWhen, norm, paginate } from '../utils/seller';
-import { mockAdmin } from '../utils/mockUsers';
-import { currentUser } from '../utils/mockCatalog';
 import { colors } from '../utils/theme';
 
 const PAGE_SIZE = 10;
@@ -97,7 +95,7 @@ export default function AdminOrdersPage() {
   ]);
 
   return (
-    <AdminLayout headerProps={{ user: currentUser }} crumbs={CRUMBS} admin={mockAdmin}>
+    <AdminLayout crumbs={CRUMBS}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2, mb: 4 }}>
         <Box>
           <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 700, color: colors.ink }}>Pedidos y Ventas</Typography>

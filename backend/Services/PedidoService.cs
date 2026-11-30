@@ -19,7 +19,7 @@ public interface IPedidoService
 /// Compras. Usa las funciones de la base: F_CREAR_ORDEN, F_AGREGAR_ITEM_ORDEN (precio vigente, un solo vendedor,
 /// edad mínima), F_COSTO_ENVIO_ZONA (tarifa del vendedor) y F_CONFIRMAR_ORDEN (descuenta el stock).
 /// </summary>
-public class PedidoService(TodoMartContext db) : IPedidoService
+public class PedidoService(TodoMartContext db, ICotizacionService cotizaciones) : IPedidoService
 {
     public async Task<CotizacionEnvioDto> CotizarEnvioAsync(string vendedorRut, int comunaId, int subtotal)
     {
@@ -32,6 +32,18 @@ public class PedidoService(TodoMartContext db) : IPedidoService
 
     public async Task<PedidoDto> CrearAsync(string run, PedidoCrearDto dto)
     {
+        // Pagar una cotización aceptada: se compran sus líneas a los precios cotizados
+        CotizacionDto? cot = null;
+        if (dto.CotizacionId is int cid)
+        {
+            cot = await cotizaciones.ObtenerAsync(cid);
+            if (cot.ClienteRut != run) throw ApiException.NoEncontrado("La cotización no existe");
+            if (cot.Estado != "Aceptada por el cliente") throw ApiException.Invalido("Solo se puede pagar una cotización aceptada");
+            if (cot.OrdenId is not null) throw ApiException.Conflicto($"Esta cotización ya se pagó con el pedido #{cot.OrdenId}");
+            dto.Items = cot.Items.Select(l => new LineaPedidoDto { ItemId = l.ItemId, Cantidad = l.Cantidad }).ToList();
+        }
+        if (dto.Items.Count == 0) throw ApiException.Invalido("El pedido no tiene productos");
+
         var itemIds = dto.Items.Select(i => i.ItemId).Distinct().ToArray();
         if (itemIds.Length != dto.Items.Count) throw ApiException.Invalido("Hay ítems repetidos en el pedido");
         var productos = await db.ItemProductos.Where(p => itemIds.Contains(p.ItemId)).CountAsync();
@@ -50,6 +62,18 @@ public class PedidoService(TodoMartContext db) : IPedidoService
         var ordenId = (await db.Database.SqlQuery<int>($"SELECT F_CREAR_ORDEN({run}) AS \"Value\"").ToListAsync())[0];
         foreach (var l in dto.Items)
             await db.Database.ExecuteSqlAsync($"SELECT F_AGREGAR_ITEM_ORDEN({ordenId}, {l.ItemId}, {l.Cantidad})");
+
+        if (cot is not null)
+        {
+            // TRG_PRECIO_VIGENTE fija el precio vigente; la rebaja cotizada queda como descuento de la línea
+            foreach (var l in cot.Items)
+                await db.Database.ExecuteSqlAsync($"""
+                    UPDATE item_orden SET descuento_aplicado = GREATEST(0, (precio - {l.Precio}) * cantidad)
+                    WHERE orden_id = {ordenId} AND item_id = {l.ItemId}
+                    """);
+            var nota = CotizacionService.NotaPago(cot.Id);
+            await db.Database.ExecuteSqlAsync($"UPDATE orden SET nota = {nota} WHERE orden_id = {ordenId}");
+        }
 
         if (conDespacho)
         {
@@ -158,7 +182,8 @@ public class PedidoService(TodoMartContext db) : IPedidoService
             SELECT io.orden_id AS "OrdenId", io.item_id AS "ItemId", p.publicacion_id AS "PublicacionId", p.nombre AS "Nombre",
                    CASE WHEN c.tipo = 'S' THEN 'Servicio' ELSE 'Producto' END AS "Tipo",
                    COALESCE((SELECT string_agg(initcap(replace(k, '_', ' ')) || ': ' || v, ' · ') FROM jsonb_each_text(i.caracteristicas) AS j(k, v)), '') AS "Detalle",
-                   io.cantidad AS "Cantidad", io.precio AS "Precio"
+                   io.cantidad AS "Cantidad", io.precio AS "PrecioLista",
+                   ROUND((io.precio * io.cantidad - io.descuento_aplicado)::NUMERIC / NULLIF(io.cantidad, 0))::INT AS "Precio"
             FROM item_orden io JOIN item i ON i.item_id = io.item_id
             JOIN publicacion p ON p.publicacion_id = i.publicacion_id JOIN categoria c ON c.categoria_id = p.categoria_id
             WHERE io.orden_id = ANY({ids})
@@ -177,7 +202,7 @@ public class PedidoService(TodoMartContext db) : IPedidoService
             p.Items = lineas.Where(l => l.OrdenId == p.Id).Select(l => new LineaPedidoDetalleDto
             {
                 ItemId = l.ItemId, PublicacionId = l.PublicacionId, Nombre = l.Nombre, Tipo = l.Tipo, Detalle = l.Detalle,
-                Cantidad = l.Cantidad, Precio = l.Precio,
+                Cantidad = l.Cantidad, Precio = l.Precio, PrecioLista = l.PrecioLista,
             }).ToList();
             if (p.DireccionId is int dir && direcciones.TryGetValue(dir, out var d)) p.Direccion = d;
         }
@@ -200,5 +225,6 @@ public class PedidoService(TodoMartContext db) : IPedidoService
         public string Detalle { get; set; } = "";
         public int Cantidad { get; set; }
         public int Precio { get; set; }
+        public int PrecioLista { get; set; }
     }
 }

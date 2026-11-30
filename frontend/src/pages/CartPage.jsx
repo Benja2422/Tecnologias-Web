@@ -11,7 +11,6 @@ import CartSummary from '../components/organisms/CartSummary';
 import QuotationRequestDialog from '../components/organisms/QuotationRequestDialog';
 import { useCart } from '../contexts/CartContext';
 import { useQuotations } from '../contexts/QuotationsContext';
-import { currentUser } from '../utils/mockCatalog';
 import { colors } from '../utils/theme';
 
 export default function CartPage() {
@@ -19,6 +18,7 @@ export default function CartPage() {
   const { items, count, total, groups, setQuantity, removeItem } = useCart();
   const { requestQuotation } = useQuotations();
   const [toast, setToast] = useState('');
+  const [quoteError, setQuoteError] = useState('');
   const [quotingSeller, setQuotingSeller] = useState(null); // vendedor cuyo modal "Solicitar cotización" está abierto
 
   const changeQuantity = (line, quantity) => {
@@ -43,15 +43,19 @@ export default function CartPage() {
   const quoteGroup = quotingSeller ? groups.find((g) => g.seller.id === quotingSeller) : null;
   const quoteLines = quoteGroup ? quoteGroup.items.filter((l) => l.kind === 'producto') : [];
 
-  const sendQuotation = ({ items: quoteItems, message }) => {
-    const created = requestQuotation({ seller: quoteGroup.seller, items: quoteItems, message });
-    console.log('[Cotizaciones] Solicitar cotización:', { quotationId: created?.id, sellerId: quoteGroup.seller.id, items: quoteItems.map((l) => ({ productId: l.productId, quantity: l.quantity })), message });
+  // POST /api/cotizaciones
+  const sendQuotation = async ({ items: quoteItems, message }) => {
     setQuotingSeller(null);
-    if (created) navigate(`/cotizaciones/${created.id}`);
+    try {
+      const created = await requestQuotation({ seller: quoteGroup.seller, items: quoteItems, message });
+      if (created) navigate(`/cotizaciones/${created.id}`);
+    } catch (err) {
+      setQuoteError(err.message);
+    }
   };
 
   return (
-    <MainLayout headerProps={{ user: currentUser }}>
+    <MainLayout>
       <PageContainer sx={{ pt: { xs: 4, md: 5 }, pb: { xs: 6, md: 10 } }}>
         <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 600, color: colors.text }}>
           Mi Carrito{count > 0 && ` (${count} ${count === 1 ? 'producto' : 'productos'})`}
@@ -109,6 +113,9 @@ export default function CartPage() {
         />
       )}
 
+      <Snackbar open={Boolean(quoteError)} autoHideDuration={6000} onClose={() => setQuoteError('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity="error" variant="filled" onClose={() => setQuoteError('')} sx={{ width: '100%' }}>{quoteError}</Alert>
+      </Snackbar>
       <Snackbar open={Boolean(toast)} autoHideDuration={3000} onClose={() => setToast('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="success" variant="filled" onClose={() => setToast('')} sx={{ width: '100%' }}>{toast}</Alert>
       </Snackbar>

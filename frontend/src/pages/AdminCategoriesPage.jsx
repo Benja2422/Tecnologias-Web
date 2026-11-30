@@ -14,10 +14,9 @@ import PrimaryButton from '../components/atoms/PrimaryButton';
 import TextInput from '../components/atoms/TextInput';
 import { getRootDbId, useCategories } from '../contexts/CategoriesContext';
 import { createCategory, deleteCategory, updateCategory } from '../services/categoryService';
-import { getCategoryDbId } from '../utils/mockCategories';
+import { getCategoryDbId } from '../utils/categoryStore';
 import { findNode, flatten, maxDepth, slugify, subtreeIds } from '../utils/categoryTree';
 import { downloadCsv } from '../utils/csv';
-import { mockAdmin } from '../utils/mockUsers';
 import { colors } from '../utils/theme';
 
 const CRUMBS = [{ label: 'Panel de Administración', href: '/admin' }, { label: 'Categorías' }];
@@ -140,7 +139,7 @@ export default function AdminCategoriesPage() {
 
 
   return (
-    <AdminLayout crumbs={CRUMBS} admin={mockAdmin}>
+    <AdminLayout crumbs={CRUMBS}>
       {loadError && <Alert severity="error" sx={{ mb: 3 }}>No se pudieron cargar las categorías: {loadError}</Alert>}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2, mb: 4 }}>
         <Box>

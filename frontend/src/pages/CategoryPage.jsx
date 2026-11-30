@@ -11,7 +11,7 @@ import { useCart } from '../contexts/CartContext';
 import { useCategories } from '../contexts/CategoriesContext';
 import { useWishlist } from '../contexts/WishlistContext';
 import { toCartLine } from '../utils/cart';
-import { getCategory, getCategoryDbId, getCategoryPath, getCategoryType, getFirstCategoryId } from '../utils/mockCategories';
+import { getCategory, getCategoryDbId, getCategoryPath, getCategoryType, getFirstCategoryId } from '../utils/categoryStore';
 import { useApi } from '../hooks/useApi';
 import { listCatalog } from '../services/catalogService';
 import { DEFAULT_SORT, SORT_OPTIONS, sortItems } from '../utils/sortItems';

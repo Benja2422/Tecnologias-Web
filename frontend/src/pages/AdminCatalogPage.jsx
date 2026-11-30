@@ -22,12 +22,10 @@ import CatalogItemDialog from '../components/organisms/CatalogItemDialog';
 import HideContentDialog from '../components/organisms/HideContentDialog';
 import { useCategories } from '../contexts/CategoriesContext';
 import { useAdminCatalog } from '../hooks/useAdminCatalog';
-import { getCategoryPath, getCategoryType } from '../utils/mockCategories';
+import { getCategoryPath, getCategoryType } from '../utils/categoryStore';
 import { downloadCsv } from '../utils/csv';
 import { formatPrice } from '../utils/format';
 import { norm, paginate } from '../utils/seller';
-import { mockAdmin } from '../utils/mockUsers';
-import { currentUser } from '../utils/mockCatalog';
 import { colors } from '../utils/theme';
 
 const PAGE_SIZE = 10;
@@ -133,7 +131,7 @@ export default function AdminCatalogPage() {
   ]);
 
   return (
-    <AdminLayout headerProps={{ user: currentUser }} crumbs={CRUMBS} admin={mockAdmin}>
+    <AdminLayout crumbs={CRUMBS}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2, mb: 4 }}>
         <Box>
           <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 700, color: colors.ink }}>Productos y Servicios</Typography>

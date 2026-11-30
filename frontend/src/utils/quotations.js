@@ -33,8 +33,8 @@ export const formatDayMonthYear = (d) => { const x = new Date(d); return `${x.ge
 
 /** Inicio del ciclo: la solicitud o, si el administrador la renovó, la renovación. */
 export const cycleStart = (q) => q.renewedAt ?? q.createdAt;
-/** Último día en que se puede aceptar. */
-export const validUntil = (q) => addDays(cycleStart(q), QUOTE_VALID_DAYS);
+/** Último día en que se puede aceptar (COTIZACION.Fecha_expiracion). */
+export const validUntil = (q) => (q.expiresAt ? addDays(q.expiresAt, 0) : addDays(cycleStart(q), QUOTE_VALID_DAYS));
 /** Día en que se elimina. */
 export const deleteOn = (q) => addDays(cycleStart(q), QUOTE_DELETE_DAYS);
 /** Días transcurridos del ciclo de 45 días. */

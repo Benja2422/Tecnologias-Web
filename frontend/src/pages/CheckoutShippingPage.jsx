@@ -31,7 +31,7 @@ export default function CheckoutShippingPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const quotationId = params.get('cotizacion');
-  const { getQuotation } = useQuotations();
+  const { getQuotation, loading: quotesLoading } = useQuotations();
   const quotation = quotationId ? getQuotation(quotationId) : null;
   const sellerId = quotation ? quotation.seller.id : params.get('vendedor');
   const { items } = useCart();
@@ -61,6 +61,7 @@ export default function CheckoutShippingPage() {
   }, [hasDraft, communeId, sellerId, subtotal, updateDraft]);
   const { phone: profilePhone } = useProfile();
 
+  if (quotationId && !quotation && quotesLoading) return null;
   if (quotationId && !payable) return <Navigate to={quotation ? `/cotizaciones/${quotation.id}` : '/cotizaciones'} replace />;
   if (!sellerId || lines.length === 0) return <Navigate to="/carrito" replace />;
   if (!hasDraft) return null;

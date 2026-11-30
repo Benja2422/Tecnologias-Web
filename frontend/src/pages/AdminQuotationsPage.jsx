@@ -21,8 +21,6 @@ import { downloadCsv } from '../utils/csv';
 import { formatPrice } from '../utils/format';
 import { formatWhen, norm, paginate } from '../utils/seller';
 import { card } from '../utils/sellerStyles';
-import { mockAdmin } from '../utils/mockUsers';
-import { currentUser } from '../utils/mockCatalog';
 import { colors } from '../utils/theme';
 
 const PAGE_SIZE = 10;
@@ -127,7 +125,7 @@ export default function AdminQuotationsPage() {
   ]);
 
   return (
-    <AdminLayout headerProps={{ user: currentUser }} crumbs={CRUMBS} admin={mockAdmin}>
+    <AdminLayout crumbs={CRUMBS}>
       <Box sx={{ mb: 3 }}>
         <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 700, color: colors.ink }}>Cotizaciones</Typography>
         <Typography sx={{ mt: 0.5, fontSize: 14, color: colors.muted }}>Solicitudes de cotización de toda la plataforma y su ciclo de vida.</Typography>

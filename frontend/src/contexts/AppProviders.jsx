@@ -3,7 +3,7 @@ import { ProfileProvider } from './ProfileContext';
 import { CartProvider } from './CartContext';
 import { CheckoutProvider } from './CheckoutContext';
 import { MessagesProvider } from './MessagesContext';
-import { ModerationProvider } from './ModerationContext';
+import { AdminProvider } from './AdminContext';
 import { QuotationsProvider } from './QuotationsContext';
 import { ReviewsProvider } from './ReviewsContext';
 import { SellerProvider } from './SellerContext';
@@ -21,7 +21,7 @@ export default function AppProviders({ children }) {
               <ReviewsProvider>
                 <WishlistProvider>
                   <SellerProvider>
-                    <ModerationProvider>{children}</ModerationProvider>
+                    <AdminProvider>{children}</AdminProvider>
                   </SellerProvider>
                 </WishlistProvider>
               </ReviewsProvider>

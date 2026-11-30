@@ -1,42 +1,42 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { initialQuotations } from '../utils/mockQuotations';
-import { QUOTE_MESSAGE_MAX, effectiveStatus, isPurged, nextQuoteId } from '../utils/quotations';
-
-const STORAGE_KEY = 'todomart.quotations';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useSession } from '../hooks/useSession';
+import { createQuotation, decideQuotation, listMyQuotations } from '../services/quotationService';
+import { effectiveStatus } from '../utils/quotations';
 
 // Sin proveedor, el contexto responde vacío (así los componentes no fallan en pruebas aisladas)
 const QuotationsContext = createContext({
-  quotations: [], pendingDecisionCount: 0, getQuotation: () => null,
-  requestQuotation: () => null, acceptQuotation: () => false, rejectQuotation: () => false, respondQuotation: () => false, markPaid: () => {},
+  quotations: [], loading: false, error: '', pendingDecisionCount: 0, getQuotation: () => null,
+  requestQuotation: async () => null, acceptQuotation: async () => false, rejectQuotation: async () => false, reload: async () => {},
 });
 
-const load = () => {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
-    if (Array.isArray(saved)) return saved;
-  } catch { /* sin almacenamiento o datos dañados: se usan las cotizaciones de ejemplo */ }
-  return initialQuotations;
-};
+const BUYERS = ['Cliente', 'Emprendedor'];
 
 /**
- * Cotizaciones del cliente. Cada una: { id, createdAt, updatedAt, seller: { id, name, rut }, status, items, message, reply,
- * respondedAt, decidedAt, orderId }. `status` guarda Solicitada | Respondida | Aceptada | Rechazada; "Expirada" se deduce de la
- * fecha (ver utils/quotations). Las que cumplen 45 días se eliminan. Se guarda en localStorage (solo es una comodidad).
+ * Cotizaciones del cliente, desde la API (/api/cotizaciones). Cada una: { id: 'COT-01001', apiId, createdAt, updatedAt,
+ * expiresAt, seller, status, items, message, reply, respondedAt, decidedAt, orderId }. La base controla la vigencia
+ * (15 días), los estados y la eliminación a los 45 días.
  */
 export function QuotationsProvider({ children }) {
-  const [raw, setRaw] = useState(load);
-  const rawRef = useRef(raw); // última lista, para numerar y devolver la cotización nueva de inmediato
-  rawRef.current = raw;
+  const session = useSession();
+  const buyer = session && BUYERS.includes(session.user.rol) ? session.user.rut : null;
+  const [data, setData] = useState({ owner: null, list: [], error: '' });
 
   useEffect(() => {
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(raw)); } catch { /* ignorar */ }
-  }, [raw]);
+    if (!buyer) return undefined;
+    let alive = true;
+    listMyQuotations()
+      .then((list) => { if (alive) setData({ owner: buyer, list, error: '' }); })
+      .catch((err) => { if (alive) setData({ owner: buyer, list: [], error: err.message }); });
+    return () => { alive = false; };
+  }, [buyer]);
 
-  // Más reciente primero; las de 45 días o más ya no existen
-  const quotations = useMemo(() => {
-    const now = new Date();
-    return raw.filter((q) => !isPurged(q, now)).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
-  }, [raw]);
+  const reload = useCallback(async () => {
+    if (!buyer) return;
+    try { setData({ owner: buyer, list: await listMyQuotations(), error: '' }); } catch (err) { setData((d) => ({ ...d, error: err.message })); }
+  }, [buyer]);
+
+  const mine = buyer && data.owner === buyer;
+  const quotations = useMemo(() => (mine ? data.list : []), [mine, data.list]);
 
   // Respondidas que esperan una decisión del cliente (es el número del menú lateral)
   const pendingDecisionCount = useMemo(() => {
@@ -45,73 +45,34 @@ export function QuotationsProvider({ children }) {
   }, [quotations]);
 
   const getQuotation = useCallback((id) => quotations.find((q) => q.id === id) ?? null, [quotations]);
-  const update = useCallback((id, fn) => setRaw((prev) => prev.map((q) => (q.id === id ? fn(q) : q))), []);
+  const replace = (q) => setData((d) => ({ ...d, list: d.list.some((x) => x.id === q.id) ? d.list.map((x) => (x.id === q.id ? q : x)) : [q, ...d.list] }));
 
   /**
-   * Crea una cotización Solicitada para un vendedor. items: [{ productId, name, detail, image, quantity, unitPrice, listPrice, stock }].
-   * Devuelve la cotización o null si no hay productos.
+   * Solicita una cotización. items: [{ itemId, quantity, … }] (solo productos de un vendedor).
+   * Devuelve la cotización creada; lanza Error con el mensaje de la API si la base la rechaza.
    */
-  const requestQuotation = useCallback(({ seller, items, message = '' }) => {
+  const requestQuotation = useCallback(async ({ items, message = '' }) => {
     const lines = items.filter((l) => l.quantity > 0);
-    if (!seller || lines.length === 0) return null;
-    const now = new Date().toISOString();
-    const created = {
-      id: nextQuoteId(rawRef.current), createdAt: now, updatedAt: now, seller, status: 'Solicitada',
-      items: lines.map(({ productId, name, detail, image, quantity, unitPrice, listPrice, stock }) => ({
-        productId, name, detail: detail ?? '', image: image ?? null, quantity, unitPrice, listPrice: listPrice ?? null, stock,
-      })),
-      message: message.trim().slice(0, QUOTE_MESSAGE_MAX), reply: null, respondedAt: null, decidedAt: null, orderId: null,
-    };
-    rawRef.current = [created, ...rawRef.current];
-    setRaw((prev) => [created, ...prev]);
+    if (lines.length === 0) return null;
+    if (lines.some((l) => !l.itemId)) throw new Error('Hay productos que ya no están disponibles para cotizar.');
+    const created = await createQuotation({ items: lines, message: message.trim() });
+    replace(created);
     return created;
   }, []);
 
-  // TODO: el cliente solo acepta o rechaza; responder una cotización le corresponde al vendedor (src/services)
-  const respondQuotation = useCallback((id, text = '') => {
-    const now = new Date().toISOString();
-    update(id, (q) => (q.status === 'Solicitada' ? { ...q, status: 'Respondida', respondedAt: now, updatedAt: now, reply: text ? { text, at: now } : q.reply } : q));
-    return true;
-  }, [update]);
-
-  /** Acepta una cotización Respondida y vigente. Devuelve false si ya no se puede. */
-  const acceptQuotation = useCallback((id) => {
-    const q = raw.find((x) => x.id === id);
+  const decide = useCallback(async (id, accept) => {
+    const q = data.list.find((x) => x.id === id);
     if (!q || effectiveStatus(q) !== 'Respondida') return false;
-    const now = new Date().toISOString();
-    update(id, (x) => ({ ...x, status: 'Aceptada', decidedAt: now, updatedAt: now }));
+    replace(await decideQuotation(q.apiId, accept));
     return true;
-  }, [raw, update]);
+  }, [data.list]);
+  const acceptQuotation = useCallback((id) => decide(id, true), [decide]);
+  const rejectQuotation = useCallback((id) => decide(id, false), [decide]);
 
-  const rejectQuotation = useCallback((id) => {
-    const q = raw.find((x) => x.id === id);
-    if (!q || effectiveStatus(q) !== 'Respondida') return false;
-    const now = new Date().toISOString();
-    update(id, (x) => ({ ...x, status: 'Rechazada', decidedAt: now, updatedAt: now }));
-    return true;
-  }, [raw, update]);
-
-  // ---------- Administración ----------
-  /** Todas las cotizaciones guardadas, incluso las que ya cumplieron 45 días (aún sin eliminar). */
-  const allQuotations = useMemo(() => [...raw].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [raw]);
-  /** El administrador cambia datos de una cotización (estado, renovación…). */
-  const adminUpdate = useCallback((id, patch) => update(id, (q) => ({ ...q, ...patch, updatedAt: new Date().toISOString() })), [update]);
-  const adminDelete = useCallback((id) => setRaw((prev) => prev.filter((q) => q.id !== id)), []);
-  /** Elimina físicamente las que cumplieron 45 días. Devuelve cuántas eran. */
-  const purge = useCallback(() => {
-    const now = new Date();
-    const count = rawRef.current.filter((q) => isPurged(q, now)).length;
-    if (count) setRaw((prev) => prev.filter((q) => !isPurged(q, now)));
-    return count;
-  }, []);
-
-  /** Al pagar una cotización aceptada queda ligada al pedido. */
-  const markPaid = useCallback((id, orderId) => update(id, (q) => ({ ...q, orderId, updatedAt: new Date().toISOString() })), [update]);
-
-  const value = useMemo(
-    () => ({ quotations, pendingDecisionCount, getQuotation, requestQuotation, acceptQuotation, rejectQuotation, respondQuotation, markPaid, allQuotations, adminUpdate, adminDelete, purge }),
-    [quotations, pendingDecisionCount, getQuotation, requestQuotation, acceptQuotation, rejectQuotation, respondQuotation, markPaid, allQuotations, adminUpdate, adminDelete, purge],
-  );
+  const value = useMemo(() => ({
+    quotations, loading: Boolean(buyer) && !mine, error: mine ? data.error : '', pendingDecisionCount,
+    getQuotation, requestQuotation, acceptQuotation, rejectQuotation, reload,
+  }), [quotations, buyer, mine, data.error, pendingDecisionCount, getQuotation, requestQuotation, acceptQuotation, rejectQuotation, reload]);
   return <QuotationsContext.Provider value={value}>{children}</QuotationsContext.Provider>;
 }
 

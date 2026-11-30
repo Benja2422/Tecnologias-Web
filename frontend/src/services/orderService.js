@@ -1,11 +1,15 @@
 import { api, query } from './api';
 import { SHIPPING_METHODS } from '../utils/cart';
 import { fromApi as addressFromApi } from './addressService';
+import { quotationCode } from './quotationService';
 
 const STEP = { 'Recibido': 0, 'En preparación': 1, 'Enviado': 2, 'Entregado': 3 };
 const iso = (d) => (d ? new Date(d).toISOString() : null);
 
 /** PedidoDto de la API → pedido de "Mis pedidos" / detalle / confirmación. */
+// Un pedido que pagó una cotización la nombra en ORDEN.Nota ("Cotización N° 1001")
+const quoteOf = (nota) => { const m = /Cotización N° (\d+)/.exec(nota ?? ''); return m ? quotationCode(Number(m[1])) : null; };
+
 export function toOrder(p) {
   const step = STEP[p.estadoPedido] ?? 0;
   const method = SHIPPING_METHODS.find((m) => m.api && m.api === p.metodoEnvio);
@@ -26,12 +30,13 @@ export function toOrder(p) {
     carrier: p.empresaTransporte,
     tracking: p.codigoSeguimiento,
     seller: { id: p.vendedorRut, name: p.vendedor },
-    quotationId: null,
+    quotationId: quoteOf(p.nota),
     recipient: p.cliente,
     phone: '',
     items: p.items.map((l) => ({
       productId: String(l.publicacionId), itemId: l.itemId, kind: l.tipo === 'Servicio' ? 'servicio' : 'producto',
-      name: l.nombre, detail: l.detalle, image: null, quantity: l.cantidad, unitPrice: l.precio, subtotal: l.precio * l.cantidad,
+      name: l.nombre, detail: l.detalle, image: null, quantity: l.cantidad, unitPrice: l.precio,
+      listPrice: l.precioLista > l.precio ? l.precioLista : null, subtotal: l.precio * l.cantidad,
     })),
     shipping: p.metodoEnvio ? { id: method?.id ?? 'estandar', name: method?.name ?? `Envío ${p.metodoEnvio}`, price: p.envio, eta: method?.eta ?? '' } : null,
     address: p.direccion ? addressFromApi(p.direccion) : null,
@@ -57,9 +62,10 @@ export const getOrder = async (id) => toOrder(await api(`/api/pedidos/${id}`));
 const brandOf = (last4, first) => ({ 4: 'Visa', 5: 'Mastercard', 3: 'American Express' }[first] ?? 'Tarjeta');
 
 /** POST /api/pedidos. lines: líneas del carrito; method: SHIPPING_METHODS; payment: { method, last4, first } */
-export async function createOrder({ lines, addressId, method, payment }) {
+export async function createOrder({ lines, addressId, method, payment, quotationId = null }) {
   const body = {
-    items: lines.map((l) => ({ itemId: l.itemId, cantidad: l.quantity })),
+    items: quotationId ? [] : lines.map((l) => ({ itemId: l.itemId, cantidad: l.quantity })),
+    cotizacionId: quotationId,
     direccionId: method?.api ? addressId : null,
     metodoEnvio: method?.api ?? null,
     pago: payment.method === 'tarjeta'
