@@ -60,7 +60,7 @@ public class CotizacionService(TodoMartContext db) : ICotizacionService
         var lineas = await db.Database.SqlQuery<LineaCotizacionDto>($"""
             SELECT ic.cotizacion_id AS "CotizacionId", ic.item_producto_id AS "ItemId", p.publicacion_id AS "PublicacionId",
                    p.nombre AS "Nombre",
-                   (SELECT string_agg(v.value, ' / ' ORDER BY v.key) FROM jsonb_each_text(i.caracteristicas) v WHERE v.key <> 'peso') AS "Detalle",
+                   (SELECT string_agg(v.value, ' / ' ORDER BY v.key) FROM jsonb_each_text(i.caracteristicas) v WHERE v.key IN ('variante', 'color', 'talla')) AS "Detalle",
                    (SELECT im.url FROM publicacion_imagen im WHERE im.publicacion_id = p.publicacion_id ORDER BY im.orden LIMIT 1) AS "Imagen",
                    ic.cantidad AS "Cantidad", ic.precio AS "Precio", F_PRECIO_VIGENTE(i.item_id) AS "PrecioVigente", ip.stock AS "Stock"
             FROM item_cotizacion ic

@@ -181,7 +181,8 @@ public class PedidoService(TodoMartContext db, ICotizacionService cotizaciones) 
         var lineas = await db.Database.SqlQuery<LineaFila>($"""
             SELECT io.orden_id AS "OrdenId", io.item_id AS "ItemId", p.publicacion_id AS "PublicacionId", p.nombre AS "Nombre",
                    CASE WHEN c.tipo = 'S' THEN 'Servicio' ELSE 'Producto' END AS "Tipo",
-                   COALESCE((SELECT string_agg(initcap(replace(k, '_', ' ')) || ': ' || v, ' · ') FROM jsonb_each_text(i.caracteristicas) AS j(k, v)), '') AS "Detalle",
+                   COALESCE((SELECT string_agg(initcap(replace(k, '_', ' ')) || ': ' || v, ' · ') FROM jsonb_each_text(i.caracteristicas) AS j(k, v)
+                             WHERE k NOT IN ('sku', 'sku_variante', 'stock_minimo', 'largo_cm', 'ancho_cm', 'alto_cm', 'material', 'unidad', 'duracion')), '') AS "Detalle",
                    io.cantidad AS "Cantidad", io.precio AS "PrecioLista",
                    ROUND((io.precio * io.cantidad - io.descuento_aplicado)::NUMERIC / NULLIF(io.cantidad, 0))::INT AS "Precio"
             FROM item_orden io JOIN item i ON i.item_id = io.item_id

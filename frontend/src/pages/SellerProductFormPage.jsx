@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Alert, Box, Button, InputBase, Snackbar, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, InputBase, Snackbar, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import SearchIcon from '@mui/icons-material/Search';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
@@ -59,11 +59,19 @@ const toForm = (item) => ({
 });
 
 /** "Ficha del Producto": crear o editar un producto (información, imágenes, precio, oferta, variantes y productos relacionados). */
+// Espera a que el catálogo llegue de la API antes de armar el formulario de edición
 export default function SellerProductFormPage() {
   const { itemId } = useParams();
+  const { items, catalogReady } = useSeller();
+  if (itemId && !catalogReady) return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
+  const existing = itemId ? items.find((i) => i.id === itemId && i.kind === 'producto') : null;
+  if (itemId && !existing) return <Navigate to="/emprendedor/catalogo" replace />;
+  return <FormBody key={itemId ?? 'nuevo'} existing={existing} />;
+}
+
+function FormBody({ existing }) {
   const navigate = useNavigate();
   const { items, saveItem } = useSeller();
-  const existing = itemId ? items.find((i) => i.id === itemId && i.kind === 'producto') : null;
   const [form, setForm] = useState(() => toForm(existing));
   const [errors, setErrors] = useState({});
   const [variantOpen, setVariantOpen] = useState(false);
@@ -71,7 +79,6 @@ export default function SellerProductFormPage() {
   const [toast, setToast] = useState('');
   const [saveError, setSaveError] = useState('');
 
-  if (itemId && !existing) return <Navigate to="/emprendedor/catalogo" replace />;
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
   const field = (k, fn = (x) => x) => (e) => { set(k)(fn(e.target.value)); if (errors[k]) setErrors((x) => ({ ...x, [k]: undefined })); };
@@ -95,7 +102,6 @@ export default function SellerProductFormPage() {
       else if (!hasValidCategory({ kind: 'producto', category: form.category })) e.category = 'Esa categoría ya no existe. Elige otra.';
       if (!/^[A-Z0-9][A-Z0-9-]{2,29}$/.test(sku)) e.sku = 'Usa letras, números y guiones (3 a 30).';
       else if (otherSkus.includes(sku)) e.sku = 'Ese SKU ya está en uso en tu catálogo.';
-      if (form.images.length === 0) e.images = 'Agrega al menos una imagen.';
       if (!form.size.trim()) e.size = 'Indica el tamaño (largo x ancho x alto).';
       if (!(weight > 0)) e.weightKg = 'Indica el peso en kg (se usa para el costo de envío).';
       if (!form.color.trim()) e.color = 'Indica el color.';
@@ -223,7 +229,7 @@ export default function SellerProductFormPage() {
         <Section n={2} title="Multimedia & Precios" subtitle="Gestión visual y valor base">
           <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: 'minmax(0, 1fr)' }}>
             <Box>
-              <Typography component="label" htmlFor="pf-images" sx={label}>Imágenes del Producto{req}</Typography>
+              <Typography component="label" htmlFor="pf-images" sx={label}>Imágenes del Producto</Typography>
               <ImageDropzone id="pf-images" images={form.images} onChange={(v) => { set('images')(v); if (errors.images) setErrors((x) => ({ ...x, images: undefined })); }} title="Arrastra imágenes aquí o haz clic para buscar" hint="Formatos admitidos: PNG, JPG (Máx. 5 MB)" error={errors.images} />
             </Box>
             <Box>

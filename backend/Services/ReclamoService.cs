@@ -44,7 +44,7 @@ public class ReclamoService(TodoMartContext db) : IReclamoService
         var ids = lista.Select(r => r.Id).ToArray();
         var lineas = await db.Database.SqlQuery<LineaReclamoDto>($"""
             SELECT ir.reclamo_id AS "ReclamoId", ir.item_id AS "ItemId", p.publicacion_id AS "PublicacionId", p.nombre AS "Nombre",
-                   (SELECT string_agg(v.value, ' / ' ORDER BY v.key) FROM jsonb_each_text(i.caracteristicas) v WHERE v.key <> 'peso') AS "Detalle",
+                   (SELECT string_agg(v.value, ' / ' ORDER BY v.key) FROM jsonb_each_text(i.caracteristicas) v WHERE v.key IN ('variante', 'color', 'talla')) AS "Detalle",
                    (SELECT im.url FROM publicacion_imagen im WHERE im.publicacion_id = p.publicacion_id ORDER BY im.orden LIMIT 1) AS "Imagen",
                    ir.cantidad_devuelta AS "Cantidad", ir.motivo AS "Motivo", ir.estado AS "Estado", ir.monto_solicitado AS "MontoSolicitado",
                    (SELECT SUM(re.monto) FROM reembolso re WHERE re.reclamo_id = ir.reclamo_id AND re.item_id = ir.item_id)::INT AS "Reembolso",

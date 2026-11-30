@@ -16,23 +16,41 @@ import { useProfile } from './ProfileContext';
 import { formatRut } from '../utils/validators';
 import { createPublication, deletePublication, listMyPublications, updatePublication } from '../services/publicationService';
 
-// Datos del formulario que la base no guarda (SKU, medidas, fotos locales, variantes del formulario…), por id de publicación
+// Fotos subidas en el formulario: la base guarda solo URLs (PUBLICACION_IMAGEN), así que viven en este navegador
 const EXTRAS_KEY = 'todomart.sellerExtras';
 const loadExtras = () => { try { return JSON.parse(window.localStorage.getItem(EXTRAS_KEY)) ?? {}; } catch { return {}; } };
+const pickExtras = (item) => ({ images: item.images ?? [] });
 
-// Campos que vienen de la API (PUBLICACION + su ítem principal + su oferta); el resto del ítem son "extras"
-const API_FIELDS = ['id', 'apiId', 'kind', 'name', 'description', 'category', 'price', 'stock', 'ageRestriction', 'condition', 'draft', 'suspended', 'retired', 'updatedAt', 'offer'];
-const pickExtras = (item) => Object.fromEntries(Object.entries(item).filter(([k]) => !API_FIELDS.includes(k)));
+// Modalidad del servicio ↔ ITEM.Caracteristicas.Modalidad (la usa F_SERVICIOS_POR_MODALIDAD)
+const MODALITY_DB = { domicilio: 'Domicilio', local: 'Presencial', remoto: 'Remoto' };
+const MODALITY_UI = { Domicilio: 'domicilio', Presencial: 'local', Remoto: 'remoto' };
+const num = (v) => { const n = Number(String(v ?? '').replace(',', '.').replace(/[^\d.]/g, '')); return Number.isFinite(n) ? n : 0; };
+// "45 x 22 x 20 cm" ↔ largo_cm, ancho_cm, alto_cm
+const sizeToDb = (size) => { const [l, a, h] = (size.match(/[\d.,]+/g) ?? []).map((x) => x.replace(',', '.')); return { largo_cm: l, ancho_cm: a, alto_cm: h }; };
+const sizeFromDb = (c) => (c.largo_cm || c.ancho_cm || c.alto_cm ? `${[c.largo_cm, c.ancho_cm, c.alto_cm].filter(Boolean).join(' x ')} cm` : '');
+const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && String(v).trim() !== '').map(([k, v]) => [k, String(v)]));
 
-/** PublicacionDto de la API (+ su oferta vigente o programada) → ítem del panel de emprendedor. */
+/** PublicacionDto de la API (ítems con sus características + oferta vigente o programada) → ítem del panel de emprendedor. */
 function fromApi(p, extras = {}, offer = null) {
   const isService = p.tipo === 'Servicio';
-  const defaults = isService
-    ? { unit: 'Por visita', duration: '', modality: 'domicilio' }
-    : { sku: '', size: '', weightKg: 0, color: '', material: '', minStock: CRITICAL_STOCK, variants: [], related: [] };
-  const { offer: _legacy, ...rest } = extras; // eslint-disable-line no-unused-vars
+  const items = p.items ?? [];
+  const c = items[0]?.caracteristicas ?? {};
+  const multiple = items.length > 1;
+  const base = isService
+    ? { unit: c.unidad ?? '', duration: c.duracion ?? '', modality: MODALITY_UI[c.Modalidad] ?? 'domicilio' }
+    : {
+      sku: c.sku ?? '', size: sizeFromDb(c), weightKg: num(c.peso_kg ?? c.peso), color: c.color ?? '', material: c.material ?? '',
+      minStock: c.stock_minimo ? Number(c.stock_minimo) : CRITICAL_STOCK,
+      // Con más de un ítem, cada uno es una variante (ITEM + ITEM_PRODUCTO)
+      variants: multiple ? items.map((it) => ({
+        itemId: it.itemId, sku: it.caracteristicas.sku_variante ?? `${c.sku ?? 'VAR'}-${it.itemId}`,
+        attributes: it.caracteristicas.variante ?? [it.caracteristicas.color, it.caracteristicas.talla].filter(Boolean).join(' / '),
+        price: it.precio, stock: it.stock ?? 0, minStock: it.caracteristicas.stock_minimo ? Number(it.caracteristicas.stock_minimo) : CRITICAL_STOCK,
+      })) : [],
+      related: (p.relacionadas ?? []).map(String),
+    };
   return {
-    ...defaults, images: [], ...rest,
+    ...base, images: extras.images ?? [],
     id: String(p.id),
     apiId: p.id,
     kind: isService ? 'servicio' : 'producto',
@@ -50,19 +68,32 @@ function fromApi(p, extras = {}, offer = null) {
   };
 }
 
-/** Ítem del panel → cuerpo de POST/PUT /api/publicaciones. */
+/** Ítem del panel → cuerpo de POST/PUT /api/publicaciones (con características, variantes y relacionadas). */
 function toDto(item) {
   const categoriaId = getCategoryDbId(item.category);
   if (!categoriaId) throw new Error('Elige una categoría válida.');
+  const isService = item.kind === 'servicio';
+  const caracteristicas = isService
+    ? clean({ unidad: item.unit, duracion: item.duration, Modalidad: MODALITY_DB[item.modality] })
+    : clean({
+      sku: item.sku, color: item.color, material: item.material, peso_kg: item.weightKg || null,
+      ...sizeToDb(item.size ?? ''), stock_minimo: item.minStock,
+    });
   return {
     nombre: item.name,
     descripcion: item.description || null,
     condicion: item.condition ?? 'Nuevo',
     categoriaId,
     edadMinima: Number(item.ageRestriction ?? 0),
-    precio: Math.round(Number(item.price) || 0),
-    stock: item.kind === 'servicio' ? 0 : itemStock(item) ?? 0,
+    precio: Math.round(Number(item.variants?.[0]?.price ?? item.price) || 0),
+    stock: isService ? 0 : itemStock(item) ?? 0,
     estado: item.draft ? 'Inactivo' : 'Activo',
+    caracteristicas,
+    variantes: isService ? [] : (item.variants ?? []).map((v) => ({
+      itemId: v.itemId ?? null, precio: Math.round(Number(v.price) || 0), stock: Number(v.stock) || 0,
+      caracteristicas: clean({ sku_variante: v.sku, variante: v.attributes, stock_minimo: v.minStock }),
+    })),
+    relacionadas: isService ? null : (item.related ?? []).map(Number).filter(Boolean),
   };
 }
 
@@ -147,6 +178,16 @@ export function SellerProvider({ children }) {
     const extra = pickExtras(item);
     setApiPubs((list) => ((list ?? []).some((x) => x.id === p.id) ? list.map((x) => (x.id === p.id ? p : x)) : [p, ...(list ?? [])]));
     setExtras((e) => ({ ...e, [p.id]: extra }));
+    // Oferta del formulario → OFERTA (porcentaje sobre el precio); se reemplaza solo si cambió
+    const prev = item.apiId ? itemsRef.current.find((i) => i.apiId === item.apiId)?.offer : null;
+    const live = (o) => o && !o.endedAt && new Date(o.endsAt) > new Date();
+    const next = live(item.offer) ? item.offer : null;
+    const changed = next ? !live(prev) || prev.price !== next.price || prev.endsAt !== next.endsAt : live(prev);
+    if (changed) {
+      if (live(prev)) await endOfferApi(prev.id);
+      if (next) await createOffer({ publicationId: p.id, percent: Math.min(99, Math.max(1, Math.round((1 - next.price / p.precio) * 100))), startsAt: next.startsAt, endsAt: next.endsAt });
+      setApiOffers(await listOffers());
+    }
     return fromApi(p, extra);
   }, []);
 
@@ -267,11 +308,11 @@ export function SellerProvider({ children }) {
   const value = useMemo(() => ({
     profile: profile ?? EMPTY_PROFILE, profileReady: Boolean(profile), apiMode,
     companySuspension: company && company.estado === 'Suspendida' ? { reason: company.motivoSuspension ?? 'sin motivo' } : null,
-    items, allItems: items, orders, questions, reviews, quotations, returns, counts, catalogError, stockUpdatedAt,
+    items, allItems: items, catalogReady: apiPubs !== null || Boolean(catalogError), orders, questions, reviews, quotations, returns, counts, catalogError, stockUpdatedAt,
     shippingRates: shippingRates ?? NO_RATES,
     saveProfile, saveItem, deleteItem, adjustStock, saveOffer, endOffer,
     setOrderStatus, setOrderShipping, setShippingRates, respondQuotation, answerQuestion, resolveReturn,
-  }), [profile, company, apiMode, items, orders, questions, reviews, quotations, returns, counts, catalogError, stockUpdatedAt, shippingRates,
+  }), [profile, company, apiMode, apiPubs, items, orders, questions, reviews, quotations, returns, counts, catalogError, stockUpdatedAt, shippingRates,
     saveProfile, saveItem, deleteItem, adjustStock, saveOffer, endOffer, setOrderStatus, setOrderShipping, setShippingRates, respondQuotation, answerQuestion, resolveReturn]);
 
   return <SellerContext.Provider value={value}>{children}</SellerContext.Provider>;

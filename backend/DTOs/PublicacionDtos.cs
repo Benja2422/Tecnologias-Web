@@ -28,6 +28,41 @@ public class PublicacionCrearDto
     /// <summary>Solo para productos (se ignora en servicios).</summary>
     [Range(0, 1_000_000, ErrorMessage = "El stock debe estar entre 0 y 1.000.000")]
     public int Stock { get; set; }
+
+    /// <summary>
+    /// Características comunes (ITEM.Caracteristicas, JSONB): sku, color, material, talla, peso_kg, largo_cm, ancho_cm, alto_cm,
+    /// stock_minimo; en servicios: Modalidad, unidad, duracion. null = no cambiarlas.
+    /// </summary>
+    public Dictionary<string, string>? Caracteristicas { get; set; }
+
+    /// <summary>Variantes (un ITEM por variante, con su precio, stock y características). [] = sin variantes; null = no cambiarlas.</summary>
+    public List<VarianteDto>? Variantes { get; set; }
+
+    /// <summary>Publicaciones relacionadas (PUBLICACIONES_RELACIONADAS). null = no cambiarlas.</summary>
+    public List<int>? Relacionadas { get; set; }
+}
+
+public class VarianteDto
+{
+    /// <summary>Ítem existente que se actualiza; null crea uno nuevo.</summary>
+    public int? ItemId { get; set; }
+
+    [Range(0, 999_999_999, ErrorMessage = "El precio de la variante debe ser mayor o igual a 0")]
+    public int Precio { get; set; }
+
+    [Range(0, 1_000_000, ErrorMessage = "El stock de la variante debe estar entre 0 y 1.000.000")]
+    public int Stock { get; set; }
+
+    public Dictionary<string, string>? Caracteristicas { get; set; }
+}
+
+/// <summary>Ítem vendible de una publicación.</summary>
+public class ItemPublicacionDto
+{
+    public int ItemId { get; set; }
+    public int Precio { get; set; }
+    public int? Stock { get; set; }
+    public Dictionary<string, string> Caracteristicas { get; set; } = new();
 }
 
 /// <summary>Edición completa (PUT). Además permite pausar (Inactivo) o reactivar (Activo).</summary>
@@ -60,4 +95,7 @@ public class PublicacionDto
     public string? Imagen { get; set; }
     public string VendedorRut { get; set; } = "";
     public string Vendedor { get; set; } = "";
+    /// <summary>Ítems activos (el primero es el principal; si hay más de uno, son las variantes).</summary>
+    public List<ItemPublicacionDto> Items { get; set; } = new();
+    public List<int> Relacionadas { get; set; } = new();
 }

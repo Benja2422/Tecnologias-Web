@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Alert, Box, Button, Typography, Snackbar } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Typography, Snackbar } from '@mui/material';
 import SellerLayout from '../components/templates/SellerLayout';
 import Breadcrumb from '../components/molecules/Breadcrumb';
 import TextInput from '../components/atoms/TextInput';
@@ -48,16 +48,23 @@ const toForm = (item) => ({
 });
 
 /** Crear o editar un servicio: información, tarifa, oferta, imágenes y logística. Los servicios no manejan stock. */
+// Espera a que el catálogo llegue de la API antes de armar el formulario de edición
 export default function SellerServiceFormPage() {
   const { itemId } = useParams();
+  const { items, catalogReady } = useSeller();
+  if (itemId && !catalogReady) return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
+  const existing = itemId ? items.find((i) => i.id === itemId && i.kind === 'servicio') : null;
+  if (itemId && !existing) return <Navigate to="/emprendedor/catalogo" replace />;
+  return <FormBody key={itemId ?? 'nuevo'} existing={existing} />;
+}
+
+function FormBody({ existing }) {
   const navigate = useNavigate();
   const { items, saveItem } = useSeller();
-  const existing = itemId ? items.find((i) => i.id === itemId && i.kind === 'servicio') : null;
   const [form, setForm] = useState(() => toForm(existing));
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState('');
 
-  if (itemId && !existing) return <Navigate to="/emprendedor/catalogo" replace />;
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
   const field = (k, fn = (x) => x) => (e) => { set(k)(fn(e.target.value)); if (errors[k]) setErrors((x) => ({ ...x, [k]: undefined })); };

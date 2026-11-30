@@ -10,6 +10,8 @@ const SWATCHES = {
   verde: '#15803D', amarillo: '#FACC15', naranjo: '#F97316', rosado: '#F472B6', morado: '#7C3AED', cafe: '#78350F', café: '#78350F', beige: '#D6C7A1',
 };
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+// Claves internas de ITEM.Caracteristicas que no se muestran al cliente
+const HIDDEN = ['sku', 'sku_variante', 'stock_minimo', 'variante'];
 const label = (k) => cap(k.replace(/_/g, ' ').replace(/ cm$/, ' (cm)').replace(/ kg$/, ' (kg)'));
 
 /** ItemCatalogoDto → tarjeta (ItemCard, carrito, favoritos). */
@@ -45,7 +47,7 @@ export function toProduct(d) {
   const variants = multiple ? d.items.map((it, i) => {
     const c = it.caracteristicas ?? {};
     const color = c.color ?? c.Color;
-    const text = color ?? (c.talla ? `Talla ${c.talla}` : Object.values(c).join(' · ') || `Opción ${i + 1}`);
+    const text = c.variante ?? color ?? (c.talla ? `Talla ${c.talla}` : `Opción ${i + 1}`);
     return {
       id: String(it.itemId), itemId: it.itemId, label: text,
       swatch: SWATCHES[(color ?? '').toLowerCase()] ?? '#D1D5DB',
@@ -62,7 +64,7 @@ export function toProduct(d) {
     images: d.imagenes.map((im, i) => ({ id: `img-${i}`, src: imageUrl(im.url), alt: im.texto ?? d.nombre })).filter((im) => im.src),
     imageLabel: d.nombre,
     description: d.descripcion ?? '',
-    features: Object.entries(main?.caracteristicas ?? {}).map(([k, v]) => `${label(k)}: ${v}`),
+    features: Object.entries(main?.caracteristicas ?? {}).filter(([k]) => !HIDDEN.includes(k)).map(([k, v]) => `${label(k)}: ${v}`),
     questions: d.preguntas.map((q) => ({ id: q.id, question: q.pregunta, answer: q.respuesta })),
     reviews: d.resenasLista.map((r) => ({ id: r.id, author: r.autor, date: r.fecha, rating: r.puntaje, comment: r.comentario ?? '' })),
     related: d.relacionadas.map(toCard),

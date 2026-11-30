@@ -31,7 +31,7 @@ export const updateAdminPublication = (id, body) => api(`/api/admin/publicacione
 export const setPublicationState = (id, estado, motivo = null) => api(`/api/admin/publicaciones/${id}/estado`, { method: 'PUT', body: { estado, motivo } }).then(toAdminPublication);
 
 // ---------- Pedidos ----------
-const weightOf = (detail) => { const m = /peso:\s*([\d.,]+)\s*kg/i.exec(detail ?? ''); return m ? Number(m[1].replace(',', '.')) : 0; };
+const weightOf = (detail) => { const m = /peso(?: kg)?:\s*([\d.,]+)/i.exec(detail ?? ''); return m ? Number(m[1].replace(',', '.')) : 0; };
 const STATUS = { 'Recibido': 'Recibido', 'En preparación': 'En preparación', 'Enviado': 'Enviado', 'Entregado': 'Entregado', 'Anulado': 'Anulado' };
 
 /** PedidoDto + reclamos de la orden → fila del panel de pedidos (y del dashboard y las consultas). */
